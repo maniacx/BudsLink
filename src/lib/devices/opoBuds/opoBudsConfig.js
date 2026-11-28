@@ -6,6 +6,7 @@ import RealmeBudsWireless3 from './deviceConfigs/RealmeBudsWireless3.js';
 import RealmeBudsAir7Pro from './deviceConfigs/RealmeBudsAir7Pro.js';
 import RealmeBudsAir8 from './deviceConfigs/RealmeBudsAir8.js';
 import OnePlusBuds4 from './deviceConfigs/OnePlusBuds4.js';
+import OppoEncoAir3Pro from './deviceConfigs/OppoEncoAir3Pro.js';
 
 export const OpoBudsModelList = [
     RealmeBudsAir7,
@@ -14,6 +15,7 @@ export const OpoBudsModelList = [
     RealmeBudsAir7Pro,
     RealmeBudsAir8,
     OnePlusBuds4,
+    OppoEncoAir3Pro,
 ];
 
 export const Cmd = {
