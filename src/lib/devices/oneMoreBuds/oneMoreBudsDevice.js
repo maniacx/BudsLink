@@ -1,19 +1,18 @@
 'use strict';
-import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
 import {createLogger, getDeviceIdentifier, hexBytes} from '../logger.js';
-import {
-    validateProperties, launchConfigureWindow, SppUUidType, SppUUid
-} from '../deviceUtils.js';
+import {DeviceInfo} from '../../deviceInfo.js';
+import {SppUUidType, SppUUid} from '../deviceUtils.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {OneMoreBudsSocket} from './oneMoreBudsSocket.js';
-import {
-    OneMoreBudsModelList, ListenMode, EqPreset, ClickAction, SonoFlowPreset
-} from './oneMoreBudsConfig.js';
+import {OneMoreBudsModelList, ListenMode, EqPreset, ClickAction} from './oneMoreBudsConfig.js';
+
+import {ConfigureWindow} from '../../../preferences/devices/oneMoreBuds/configureWindow.js';
 
 export const DeviceTypeOneMoreBuds = 'oneMoreBuds';
+const OneMoreVendorUUID = 'e6781ec0-bce6-11e5-8439-0002a5d5c51b';
 
 /* The standard SPP serial UUID is shared by many vendors; detection must key
    off a 1MORE-specific suffix in the device alias so we do not claim Bose,
@@ -35,19 +34,21 @@ const OneMoreAliasPatterns = [
 ];
 
 export function isOneMoreBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = ['Alias'];
+    const bluezProps = ['Name'];
     let supported = 'no';
 
-    if (!uuids.some(u => u.toLowerCase() === SppUUid))
+    const hasUUID = uuid => uuids.some(u => u.toLowerCase() === uuid);
+
+    if (!hasUUID(SppUUid) || !hasUUID(OneMoreVendorUUID))
         return {supported, bluezProps};
 
-    let alias = bluezDeviceProxy.Alias;
-    if (!alias) {
+    const name = bluezDeviceProxy.Name;
+    if (!name) {
         supported = 'pending';
         return {supported, bluezProps};
     }
 
-    if (OneMoreAliasPatterns.some(p => p.test(alias)))
+    if (OneMoreAliasPatterns.some(p => p.test(name)))
         supported = 'yes';
 
     return {supported, bluezProps};
@@ -56,8 +57,8 @@ export function isOneMoreBuds(bluezDeviceProxy, uuids) {
 export const OneMoreBudsDevice = GObject.registerClass({
     GTypeName: 'BudsLink_OneMoreBudsDevice',
 }, class OneMoreBudsDevice extends GObject.Object {
-    _init(settings, devicePath, alias, extPath, profileManager, updateDeviceMapCb) {
-        super._init();
+    constructor(settings, devicePath, alias, extPath, profileManager, updateDeviceMapCb) {
+        super();
 
         const identifier = getDeviceIdentifier(devicePath);
         const tag = `OneMoreBudsDevice-${identifier}`;
@@ -68,11 +69,11 @@ export const OneMoreBudsDevice = GObject.registerClass({
         this._alias = alias;
         this._extPath = extPath;
         this.updateDeviceMapCb = updateDeviceMapCb;
-        this._ignoreGsettingsChange = false;
 
         this._config = createConfig();
         this._props = createProperties();
         this._modelData = OneMoreBudsModelList[0];
+        this._log.info(`Configuration: ${JSON.stringify(this._modelData, null, 2)}`);
         this._fwVersion = '';
 
         this._callbacks = {
@@ -85,29 +86,11 @@ export const OneMoreBudsDevice = GObject.registerClass({
             updateDoubleClick: this.updateDoubleClick.bind(this),
             updateTripleClick: this.updateTripleClick.bind(this),
         };
-        this._commonIcon = this._modelData.budsIcon;
-        this._config.battery1ShowOnDisconnect = true;
+
         this._config.showSettingsButton = true;
 
-        if (this._modelData.batteryCase)
-            this._caseIcon = `${this._modelData.case}`;
-        else
-            this._caseIcon = null;
+        this._initializeDeviceInfo();
 
-        this._createDefaultSettings();
-
-        const devicesList = this._settings.get_strv('one-more-buds-list').map(JSON.parse);
-
-        if (devicesList.length === 0 ||
-                !devicesList.some(device => device.path === this._devicePath)) {
-            this._addPropsToSettings(devicesList);
-        } else {
-            validateProperties(this._settings, 'one-more-buds-list', devicesList,
-                this._defaultsDeviceSettings, this._devicePath);
-        }
-
-        this._updateInitialValues();
-        this._monitorOneMoreBudsListGsettings();
         this._updateIcons();
         this._setupNoiseControlConfig();
 
@@ -122,206 +105,84 @@ export const OneMoreBudsDevice = GObject.registerClass({
         );
     }
 
-    _createDefaultSettings() {
-        this._defaultsDeviceSettings = {
-            path: this._devicePath,
-            modelId: this._modelData.id[0],
-            alias: this._alias,
-            'nome-model-name': this._modelData.name,
-            icon: this._commonIcon,
-            'fw-version': this._fwVersion,
-
-            ...this._modelData.batteryCase && {
-                'case': this._caseIcon,
-            },
-
-            ...this._modelData.noiseControl && {
-                'listen-mode': 0,
-            },
-
-            ...this._modelData.equalizer && {
-                'eq-preset': EqPreset.MUSIC,
-            },
-
-            ...this._modelData.ldac && {
-                'ldac-mode': false,
-            },
-
-            ...this._modelData.dualDevice && {
-                'dual-device-mode': false,
-            },
-
-
-            ...this._modelData.gestures && {
-                'double-click': ClickAction.OFF,
-                'triple-click': ClickAction.OFF,
-            },
-
-            ...this._modelData.findMyBuds && {
-                'ring-state': 'stopped',
-                'ring-state-left': 'stopped',
-            },
-        };
-    }
-
-    _addPropsToSettings(devicesList) {
-        devicesList.push(this._defaultsDeviceSettings);
-        this._settings.set_strv('one-more-buds-list', devicesList.map(JSON.stringify));
-    }
-
-    _updateInitialValues() {
-        const devicesList = this._settings.get_strv('one-more-buds-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(
-            item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-        this._commonIcon = this._settingsItems['icon'];
+    _initializeDeviceInfo() {
+        const features = [
+            {key: 'alias', default: this._alias, persist: true},
+            {key: 'modelId', default: this._modelData.id[0], persist: true},
+            {key: 'nome-model-name', default: this._modelData.name, persist: true},
+            {key: 'icon', default: this._modelData.budsIcon, persist: true},
+            {key: 'fw-version', default: '', persist: true},
+        ];
 
         if (this._modelData.batteryCase)
-            this._caseIcon = this._settingsItems['case'];
-
-        if (this._modelData.noiseControl)
-            this._listenMode = this._settingsItems['listen-mode'];
+            features.push({key: 'case', default: this._modelData.case, persist: true});
 
         if (this._modelData.equalizer)
-            this._eqPreset = this._settingsItems['eq-preset'];
+            features.push({key: 'eq-preset', default: EqPreset.MUSIC, persist: true});
+
         if (this._modelData.ldac)
-            this._ldacMode = this._settingsItems['ldac-mode'];
+            features.push({key: 'ldac-mode', default: false, persist: true});
 
         if (this._modelData.dualDevice)
-            this._dualDeviceMode = this._settingsItems['dual-device-mode'];
-
+            features.push({key: 'dual-device-mode', default: false, persist: true});
 
         if (this._modelData.gestures) {
-            this._doubleClick = this._settingsItems['double-click'];
-            this._tripleClick = this._settingsItems['triple-click'];
+            features.push(
+                {key: 'double-click', default: ClickAction.OFF, persist: true},
+                {key: 'triple-click', default: ClickAction.OFF, persist: true}
+            );
         }
 
         if (this._modelData.findMyBuds) {
-            this._ringState = 'stopped';
-            this._ringStateLeft = 'stopped';
-        }
-    }
-
-    _updateGsettingsProps() {
-        const devicesList = this._settings.get_strv('one-more-buds-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(
-            item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        const icon = this._settingsItems['icon'];
-        if (this._commonIcon !== icon) {
-            this._commonIcon = icon;
-            this._updateIcons();
+            features.push(
+                {key: 'ring-state', default: 'stopped', persist: true},
+                {key: 'ring-state-left', default: 'stopped', persist: true}
+            );
         }
 
-        if (this._modelData.batteryCase) {
-            const caseIcon = this._settingsItems['case'];
-            if (this._caseIcon !== caseIcon) {
-                this._caseIcon = caseIcon;
-                this._updateIcons();
-            }
-        }
+        this._devInfo = new DeviceInfo({
+            settings: this._settings,
+            settingsKey: 'one-more-buds-list',
+            devicePath: this._devicePath,
+            features,
+        });
 
-        if (this._modelData.noiseControl) {
-            const listenMode = this._settingsItems['listen-mode'];
-            if (this._listenMode !== listenMode) {
-                this._listenMode = listenMode;
-                this._oneMoreBudsSocket?.setNoiseControl(listenMode);
-            }
-        }
+        const featureCallbacks = {
+            'icon': () => this._updateIcons(),
+            'case': () => this._updateIcons(),
+            'eq-preset': () => this._setEqPreset(),
+            'ldac-mode': () => this._setLdacMode(),
+            'dual-device-mode': () => this._setDualMode(),
+            'double-click': () => this._setDoubleClick(),
+            'triple-click': () => this._setTripleClick(),
+            'ring-state': () => this._setRingMyBuds(),
+            'ring-state-left': () => this._setRingMyBudsLeft(),
+        };
 
-        if (this._modelData.equalizer) {
-            const eqPreset = this._settingsItems['eq-preset'];
-            if (this._eqPreset !== eqPreset) {
-                this._eqPreset = eqPreset;
-                this._oneMoreBudsSocket?.setEqPreset(eqPreset);
-            }
-        }
-        if (this._modelData.ldac) {
-            const ldacMode = this._settingsItems['ldac-mode'];
-            if (this._ldacMode !== ldacMode) {
-                this._ldacMode = ldacMode;
-                this._oneMoreBudsSocket?.setLdacMode(ldacMode);
-            }
-        }
-
-        if (this._modelData.dualDevice) {
-            const dualDeviceMode = this._settingsItems['dual-device-mode'];
-            if (this._dualDeviceMode !== dualDeviceMode) {
-                this._dualDeviceMode = dualDeviceMode;
-                this._oneMoreBudsSocket?.setDualDeviceMode(dualDeviceMode);
-            }
-        }
-
-
-        if (this._modelData.gestures) {
-            const doubleClick = this._settingsItems['double-click'];
-            if (this._doubleClick !== doubleClick) {
-                this._doubleClick = doubleClick;
-                this._oneMoreBudsSocket?.setDoubleClick(doubleClick);
-            }
-
-            const tripleClick = this._settingsItems['triple-click'];
-            if (this._tripleClick !== tripleClick) {
-                this._tripleClick = tripleClick;
-                this._oneMoreBudsSocket?.setTripleClick(tripleClick);
-            }
-        }
-
-        if (this._modelData.findMyBuds) {
-            const state = this._settingsItems['ring-state'];
-            if (this._ringState !== state) {
-                this._ringState = state;
-                this._setRingMyBuds(state);
-            }
-
-            const stateLeft = this._settingsItems['ring-state-left'];
-            if (this._ringStateLeft !== stateLeft) {
-                this._ringStateLeft = stateLeft;
-                this._setRingMyBuds(stateLeft, true);
-            }
-        }
-    }
-
-    _monitorOneMoreBudsListGsettings() {
-        this._settingsHandlerId = this._settings?.connect(
-            'changed::one-more-buds-list', () => {
-                if (this._ignoreGsettingsChange)
-                    return;
-
-                this._updateGsettingsProps();
-            });
-    }
-
-    _updateGsettings() {
-        this._ignoreGsettingsChange = true;
-
-        const currentList = this._settings.get_strv('one-more-buds-list').map(JSON.parse);
-        const index = currentList.findIndex(d => d.path === this._devicePath);
-
-        if (index !== -1) {
-            currentList[index] = this._settingsItems;
-            this._settings.set_strv('one-more-buds-list', currentList.map(JSON.stringify));
-        }
-
-        this._ignoreGsettingsChange = false;
+        this._devInfoSignalId = this._devInfo.connect('update-device', (info, feature) => {
+            featureCallbacks[feature]?.();
+        });
     }
 
     _updateIcons() {
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
+        const commonIcon = this._devInfo.getValue('icon');
+        this._config.commonIcon = commonIcon;
+        this._config.albumArtIcon = commonIcon;
 
         this._config.battery1ShowOnDisconnect = true;
-        this._config.battery1Icon = this._commonIcon;
+        if (this._modelData.batteryMultiple) {
+            this._config.battery1Icon = `${commonIcon}-left`;
+            this._config.battery2Icon = `${commonIcon}-right`;
+            this._config.battery2ShowOnDisconnect = true;
+            if (this._modelData.batteryCase)
+                this._config.battery3Icon = this._devInfo.getValue('case');
+        } else {
+            this._config.battery1Icon = commonIcon;
+        }
 
         this.dataHandler?.setConfig(this._config);
     }
+
 
     _setupNoiseControlConfig() {
         const modes = this._modelData.noiseControl?.modes;
@@ -460,11 +321,7 @@ export const OneMoreBudsDevice = GObject.registerClass({
     }
 
     updateFirmware(fwVersion) {
-        this._fwVersion = fwVersion;
-        if (this._settingsItems) {
-            this._settingsItems['fw-version'] = fwVersion;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('fw-version', fwVersion);
     }
 
     updateNoiseControl(value) {
@@ -478,82 +335,78 @@ export const OneMoreBudsDevice = GObject.registerClass({
         if (index === -1)
             return;
 
-        this._listenMode = value;
         this._props.toggle1State = index + 1;
         this.dataHandler?.setProps(this._props);
     }
 
     updateEq(preset) {
         this._log.info(`updateEq preset: ${hexBytes(preset)}`);
-        if (this._eqPreset !== preset) {
-            this._eqPreset = preset;
-            if (this._settingsItems) {
-                this._settingsItems['eq-preset'] = preset;
-                this._updateGsettings();
-            }
-        }
+        this._devInfo?.updateUI('eq-preset', preset);
     }
 
+    _setEqPreset() {
+        const preset = this._devInfo.getValue('eq-preset');
+        this._oneMoreBudsSocket?.setEqPreset(preset);
+    }
 
     updateLdacMode(value) {
         this._log.info(`updateLdacMode value: ${hexBytes(value)}`);
         const enabled = value === 0x02;
-        if (this._ldacMode !== enabled) {
-            this._ldacMode = enabled;
-            if (this._settingsItems) {
-                this._settingsItems['ldac-mode'] = enabled;
-                this._updateGsettings();
-            }
-        }
+        this._devInfo?.updateUI('ldac-mode', enabled);
+    }
+
+    _setLdacMode() {
+        const enabled =  this._devInfo.getValue('ldac-mode');
+        this._oneMoreBudsSocket?.setLdacMode(enabled);
     }
 
     updateDualDeviceMode(value) {
         this._log.info(`updateDualDeviceMode value: ${hexBytes(value)}`);
         const enabled = value === 0x01;
-        if (this._dualDeviceMode !== enabled) {
-            this._dualDeviceMode = enabled;
-            if (this._settingsItems) {
-                this._settingsItems['dual-device-mode'] = enabled;
-                this._updateGsettings();
-            }
-        }
+        this._devInfo?.updateUI('dual-device-mode', enabled);
+    }
+
+    _setDualMode() {
+        const enabled =  this._devInfo.getValue('dual-device-mode');
+        this._oneMoreBudsSocket?.setDualDeviceMode(enabled);
     }
 
     updateDoubleClick(action) {
         this._log.info(`updateDoubleClick: ${hexBytes(action)}`);
-        if (this._doubleClick !== action) {
-            this._doubleClick = action;
-            if (this._settingsItems) {
-                this._settingsItems['double-click'] = action;
-                this._updateGsettings();
-            }
-        }
+        this._devInfo?.updateUI('double-click', action);
+    }
+
+    _setDoubleClick() {
+        const action = this._devInfo.getValue('double-click');
+        this._oneMoreBudsSocket?.setDoubleClick(action);
     }
 
     updateTripleClick(action) {
         this._log.info(`updateTripleClick: ${hexBytes(action)}`);
-        if (this._tripleClick !== action) {
-            this._tripleClick = action;
-            if (this._settingsItems) {
-                this._settingsItems['triple-click'] = action;
-                this._updateGsettings();
-            }
-        }
+        this._devInfo?.updateUI('triple-click', action);
     }
 
-    /* FindDevice only supports ringing one earcup at a time; stop both when
-       either side stops. */
-    _setRingMyBuds(state, isLeft = false) {
-        const socket = this._oneMoreBudsSocket;
-        if (!socket || state === 'stopped') {
-            socket?.findStop();
-            return;
-        }
+    _setTripleClick() {
+        const action = this._devInfo.getValue('triple-click');
+        this._oneMoreBudsSocket?.setTripleClick(action);
+    }
 
-        if (isLeft)
-            socket.findLeft();
-        else
-            socket.findRight();
+    _setRingMyBuds() {
+        const state = this._devInfo.getValue('ring-state');
+
+        if (state === 'stopped')
+            this._oneMoreBudsSocket?.findStop();
+        else if (state === 'playing')
+            this._oneMoreBudsSocket?.findRight();
+    }
+
+    _setRingMyBudsLeft() {
+        const state = this._devInfo.getValue('ring-state-left');
+
+        if (state === 'stopped')
+            this._oneMoreBudsSocket?.findStop();
+        else if (state === 'playing')
+            this._oneMoreBudsSocket?.findLeft();
     }
 
     _toggle1ButtonClicked(index) {
@@ -563,33 +416,38 @@ export const OneMoreBudsDevice = GObject.registerClass({
 
         const value = this._modeToListenValue(mode);
         this._props.toggle1State = index;
-        this._listenMode = value;
         this.dataHandler?.setProps(this._props);
         this._oneMoreBudsSocket?.setNoiseControl(value);
     }
 
     _settingsButtonClicked() {
-        this._configureWindowLauncherCancellable = new Gio.Cancellable();
-        launchConfigureWindow(this._devicePath, 'oneMoreBuds', this._extPath,
-            this._configureWindowLauncherCancellable);
-        this._configureWindowLauncherCancellable = null;
+        if (this._configureWindow) {
+            this._configureWindow.present();
+        } else {
+            this._configureWindow = new ConfigureWindow(this._devInfo, this._modelData);
+            this._configureWindow.connect('close-request', () => {
+                this._configureWindow = null;
+            });
+            this._configureWindow.present();
+        }
     }
 
     destroy() {
-        this._configureWindowLauncherCancellable?.cancel();
-        this._configureWindowLauncherCancellable = null;
+        this._configureWindow?.close();
+        this._configureWindow = null;
 
         this._oneMoreBudsSocket?.destroy();
         this._oneMoreBudsSocket = null;
+
+        if (this._devInfoSignalId)
+            this._devInfo?.disconnect(this._devInfoSignalId);
+        this._devInfoSignalId = null;
+        this._devInfo = null;
 
         if (this._dataHandlerId)
             this.dataHandler?.disconnect(this._dataHandlerId);
         this._dataHandlerId = null;
         this.dataHandler = null;
-
-        if (this._settingsHandlerId)
-            this._settings?.disconnect(this._settingsHandlerId);
-        this._settingsHandlerId = null;
 
         this._settings = null;
         this._battInfoRecieved = false;

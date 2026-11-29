@@ -311,6 +311,11 @@ export const EnhancedDeviceSupportManager = GObject.registerClass({
                         new EdifierBudsDevice(this._settings, path, deviceProps.alias,
                             this._extPath, this._profileManager,
                             this.updateDeviceMapCb.bind(this));
+                } else if (deviceProps.type === DeviceTypeOpoBuds) {
+                    deviceProps.enhancedDevice =
+                        new OpoBudsDevice(this._settings, path, deviceProps.alias,
+                            this._extPath, this._profileManager,
+                            this.updateDeviceMapCb.bind(this));
                 } else if (deviceProps.type === DeviceTypeOneMoreBuds) {
                     deviceProps.enhancedDevice =
                         new OneMoreBudsDevice(this._settings, path, deviceProps.alias,

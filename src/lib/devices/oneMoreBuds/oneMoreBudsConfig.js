@@ -82,27 +82,6 @@ export const EqPreset = {
     SLEEP: 0x01,
 };
 
-/* Sound-style presets for over-ear models (0x69/0x6A PRESET_SOUND). The
-   official app builds this exact list in TestKt#custSoundData() and the
-   sound-style picker is fed straight from it; HC905 is not among the models
-   given their own list, so these default names apply. */
-export const SonoFlowPreset = {
-    names: [
-        'Studio',             // 0x00
-        'Bass reducer',       // 0x01
-        'Bass booster',       // 0x02
-        'Acoustic',           // 0x03
-        'Classical',          // 0x04
-        'Podcast',            // 0x05
-        'Deep',               // 0x06
-        'Electronic',         // 0x07
-        'Hip-Hop',            // 0x08
-        'Lounge',             // 0x09
-        'Pop',                // 0x0A
-        'Voice Enhancement',  // 0x0B
-    ],
-    values: Array.from({length: 12}, (_, i) => i),
-};
 
 /* Double click / triple click actions. The earbuds (binaural) and over-ear
    (monaural-connected) devices accept slightly different sets — over-ear

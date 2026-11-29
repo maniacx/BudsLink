@@ -3,28 +3,23 @@ import Adw from 'gi://Adw';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
-
 import {
-    supportedAudioSingleIcons
+    supportedAudioSingleIcons, supportedAudioDualIcons, supportedCaseIcons
 } from '../../../lib/widgets/iconGroups.js';
 import {DropDownRowWidget} from './../../widgets/dropDownRowWidget.js';
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 import {RingMyBudsRow} from './../../widgets/ringMyBudsRow.js';
-import {
-    OneMoreBudsModelList, EqPreset, ClickAction, SonoFlowPreset
-} from '../../../lib/devices/oneMoreBuds/oneMoreBudsConfig.js';
+import {EqPreset, ClickAction} from '../../../lib/devices/oneMoreBuds/oneMoreBudsConfig.js';
 
 export const ConfigureWindow = GObject.registerClass({
     GTypeName: 'BudsLink_OneMoreBudsConfigureWindow',
 }, class ConfigureWindow extends Adw.Window {
-    _init(settings, mac, devicePath, parentWindow, unused, modal = false) {
-        super._init({
+    constructor(devInfo, modelData) {
+        super({
             default_width: 650,
             default_height: 650,
             width_request: 320,
             height_request: 100,
-            modal,
-            transient_for: parentWindow ?? null,
         });
 
         const clickOptions = [
@@ -47,19 +42,10 @@ export const ConfigureWindow = GObject.registerClass({
             ClickAction.VOICE_CONTROL,
         ];
 
-        this._settings = settings;
-        this._devicePath = devicePath;
+        this._devInfo = devInfo;
+        this._modelData = modelData;
 
-        const pathsString = this._settings.get_strv('one-more-buds-list').map(JSON.parse);
-        this._settingsItems = pathsString.find(info => info.path === devicePath);
-        if (!this._settingsItems)
-            return;
-
-        this.title = this._settingsItems.alias;
-
-        const modelData = OneMoreBudsModelList.find(
-            cfg => cfg.id.includes(this._settingsItems['modelId'])
-        ) ?? OneMoreBudsModelList[0];
+        this.title = this._devInfo.getValue('alias');
 
         const toolViewBar = new Adw.ToolbarView();
         const headerBar = new Adw.HeaderBar();
@@ -69,39 +55,80 @@ export const ConfigureWindow = GObject.registerClass({
         toolViewBar.set_content(page);
         this.set_content(toolViewBar);
 
+        const iconList = this._modelData.batteryMultiple ? supportedAudioDualIcons
+            : supportedAudioSingleIcons;
+
+        let caseIconList = [];
+        let initialCaseIcon = '';
+        if (this._modelData.batteryCase) {
+            caseIconList = supportedCaseIcons;
+            initialCaseIcon = this._devInfo.getValue('case');
+        }
+
         const iconSelector = new IconSelectorWidget({
-            gtxt: _,
-            grpTitle: _('Icon'),
-            rowTitle: _('Select Icon'),
-            rowSubtitle: _('Select the icon used for the indicator and quick menu'),
-            iconList: supportedAudioSingleIcons,
-            initialIcon: this._settingsItems['icon'] || 'headphone1',
-            mac,
-            fw: this._settingsItems['fw-version'] || '',
+            iconList,
+            initialIcon: this._devInfo.getValue('icon'),
+            caseIconList,
+            initialCaseIcon,
+            mac: this._devInfo.mac,
+            fw: this._devInfo.getValue('fw-version'),
         });
 
         iconSelector.connect('notify::selected-icon', () => {
-            this._updateGsettings('icon', iconSelector.selected_icon);
+            this._devInfo.updateDevice('icon', iconSelector.selected_icon);
         });
 
+        if (this._modelData.batteryCase) {
+            iconSelector.connect('notify::selected-case-icon', () => {
+                this._devInfo.updateDevice('case', iconSelector.selected_case_icon);
+            });
+        }
         page.add(iconSelector);
 
         const settingsGroup = new Adw.PreferencesGroup({title: _('Settings')});
         page.add(settingsGroup);
 
         if (modelData.equalizer) {
+            /* Sound-style presets for over-ear models (0x69/0x6A PRESET_SOUND). The
+   official app builds this exact list in TestKt#custSoundData() and the
+   sound-style picker is fed straight from it; HC905 is not among the models
+   given their own list, so these default names apply. */
+
+            const SonoFlowPresets = [
+                _('Studio'),             // 0x00
+                _('Bass Reducer'),       // 0x01
+                _('Bass Boost'),       // 0x02
+                _('Acoustic'),           // 0x03
+                _('Classical'),          // 0x04
+                _('Podcast'),            // 0x05
+                _('Deep'),               // 0x06
+                _('Electronic'),         // 0x07
+                _('Hip Hop'),            // 0x08
+                _('Lounge'),             // 0x09
+                _('Pop'),                // 0x0A
+                _('Vocal'),  // 0x0B
+            ];
+
             const isPresetSound = modelData.eqPresetModel === 'presetSound';
+
+            const options = isPresetSound
+                ? SonoFlowPresets
+                : [_('Music'), _('Sleep')];
+
+            const values = options.map((_, i) =>
+                isPresetSound ? i : [EqPreset.MUSIC, EqPreset.SLEEP][i]
+            );
 
             this._eqDropdown = new DropDownRowWidget({
                 title: _('Equalizer Preset'),
                 subtitle: _('Change the sound signature'),
-                options: isPresetSound ? SonoFlowPreset.names : [_('Music'), _('Sleep')],
-                values: isPresetSound ? SonoFlowPreset.values : [EqPreset.MUSIC, EqPreset.SLEEP],
-                initialValue: this._settingsItems['eq-preset'],
+                options,
+                values,
+                initialValue: this._devInfo.getValue('eq-preset'),
             });
 
             this._eqDropdown.connect('notify::selected-item', () => {
-                this._updateGsettings('eq-preset', this._eqDropdown.selected_item);
+                this._devInfo.updateDevice('eq-preset', this._eqDropdown.selected_item);
             });
 
             settingsGroup.add(this._eqDropdown);
@@ -109,13 +136,13 @@ export const ConfigureWindow = GObject.registerClass({
 
         if (modelData.ldac) {
             this._ldacSwitch = new Adw.SwitchRow({
-                title: _('LDAC Codec'),
-                subtitle: _('Enable high-quality LDAC audio codec'),
-                active: this._settingsItems['ldac-mode'],
+                title: _('LDAC'),
+                subtitle: _('High resolution codec. The earbuds reconnect when this changes'),
+                active: this._devInfo.getValue('ldac-mode'),
             });
 
             this._ldacSwitch.connect('notify::active', () => {
-                this._updateGsettings('ldac-mode', this._ldacSwitch.active);
+                this._devInfo.updateDevice('ldac-mode', this._ldacSwitch.active);
             });
 
             settingsGroup.add(this._ldacSwitch);
@@ -123,110 +150,111 @@ export const ConfigureWindow = GObject.registerClass({
 
         if (modelData.dualDevice) {
             this._dualDeviceSwitch = new Adw.SwitchRow({
-                title: _('Dual Device'),
-                subtitle: _('Connect to two devices simultaneously'),
-                active: this._settingsItems['dual-device-mode'],
+                title: _('Multipoint Connection'),
+                subtitle: _('Allow Connections to Multiple Devices'),
+                active: this._devInfo.getValue('dual-device-mode'),
             });
 
             this._dualDeviceSwitch.connect('notify::active', () => {
-                this._updateGsettings('dual-device-mode', this._dualDeviceSwitch.active);
+                this._devInfo.updateDevice('dual-device-mode', this._dualDeviceSwitch.active);
             });
 
             settingsGroup.add(this._dualDeviceSwitch);
         }
 
-
-
-        if (modelData.gestures) {
-            this._doubleClickDropdown = new DropDownRowWidget({
-                title: _('Double Click'),
-                subtitle: _('Action performed on a double click'),
-                options: clickOptions,
-                values: clickValues,
-                initialValue: this._settingsItems['double-click'],
-            });
-
-            this._doubleClickDropdown.connect('notify::selected-item', () => {
-                this._updateGsettings('double-click', this._doubleClickDropdown.selected_item);
-            });
-
-            settingsGroup.add(this._doubleClickDropdown);
-
-            this._tripleClickDropdown = new DropDownRowWidget({
-                title: _('Triple Click'),
-                subtitle: _('Action performed on a triple click'),
-                options: clickOptions,
-                values: clickValues,
-                initialValue: this._settingsItems['triple-click'],
-            });
-
-            this._tripleClickDropdown.connect('notify::selected-item', () => {
-                this._updateGsettings('triple-click', this._tripleClickDropdown.selected_item);
-            });
-
-            settingsGroup.add(this._tripleClickDropdown);
-        }
-
         if (modelData.findMyBuds) {
-            const miscGroup = new Adw.PreferencesGroup({title: _('Find My Earbuds')});
-            page.add(miscGroup);
-
             this._ringBudsRow = new RingMyBudsRow(_, {dual: true});
 
             this._ringBudsRow.connect('notify::status', () => {
-                this._updateGsettings('ring-state', this._ringBudsRow.status);
+                this._devInfo.updateDevice('ring-state', this._ringBudsRow.status);
             });
 
             this._ringBudsRow.connect('notify::status-left', () => {
-                this._updateGsettings('ring-state-left', this._ringBudsRow.statusLeft);
+                this._devInfo.updateDevice('ring-state-left', this._ringBudsRow.statusLeft);
             });
 
-            miscGroup.add(this._ringBudsRow);
+            settingsGroup.add(this._ringBudsRow);
         }
 
-        const settingSignalId = this._settings.connect('changed::one-more-buds-list', () => {
-            const updatedList =
-                this._settings.get_strv('one-more-buds-list').map(JSON.parse);
-            this._settingsItems = updatedList.find(info => info.path === devicePath);
-            if (!this._settingsItems)
-                return;
+        if (modelData.gestures) {
+            const btnGroup = new Adw.PreferencesGroup({title: _('Button Controls')});
+            page.add(btnGroup);
+            this._doubleClickDropdown = new DropDownRowWidget({
+                title: _('Double Tap'),
+                options: clickOptions,
+                values: clickValues,
+                initialValue: this._devInfo.getValue('double-click'),
+            });
 
-            this.title = this._settingsItems.alias;
+            this._doubleClickDropdown.connect('notify::selected-item', () => {
+                this._devInfo.updateDevice('double-click', this._doubleClickDropdown.selected_item);
+            });
 
-            if (this._eqDropdown)
-                this._eqDropdown.selected_item = this._settingsItems['eq-preset'];
+            btnGroup.add(this._doubleClickDropdown);
 
-            if (this._doubleClickDropdown)
-                this._doubleClickDropdown.selected_item = this._settingsItems['double-click'];
+            this._tripleClickDropdown = new DropDownRowWidget({
+                title: _('Triple Tap'),
+                options: clickOptions,
+                values: clickValues,
+                initialValue: this._devInfo.getValue('triple-click'),
+            });
 
-            if (this._tripleClickDropdown)
-                this._tripleClickDropdown.selected_item = this._settingsItems['triple-click'];
+            this._tripleClickDropdown.connect('notify::selected-item', () => {
+                this._devInfo.updateDevice('triple-click', this._tripleClickDropdown.selected_item);
+            });
 
-            if (this._ringBudsRow) {
-                this._ringBudsRow.status = this._settingsItems['ring-state'];
-                this._ringBudsRow.statusLeft = this._settingsItems['ring-state-left'];
+            btnGroup.add(this._tripleClickDropdown);
+        }
+
+        this._devInfoSignalId = this._devInfo.connect('update-ui', (info, feature) => {
+            const value = info.getValue(feature);
+
+            switch (feature) {
+                case 'alias':
+                    this.title = value;
+                    break;
+
+                case 'eq-preset':
+                    if (this._eqDropdown)
+                        this._eqDropdown.selected_item = value;
+                    break;
+
+                case 'ldac-mode':
+                    if (this._ldacSwitch)
+                        this._ldacSwitch.active = value;
+                    break;
+
+                case 'dual-device-mode':
+                    if (this._dualDeviceSwitch)
+                        this._dualDeviceSwitch.active = value;
+                    break;
+
+                case 'double-click':
+                    if (this._doubleClickDropdown)
+                        this._doubleClickDropdown.selected_item = value;
+                    break;
+
+                case 'triple-click':
+                    if (this._tripleClickDropdown)
+                        this._tripleClickDropdown.selected_item = value;
+                    break;
+
+                case 'ring-state':
+                    if (this._ringBudsRow)
+                        this._ringBudsRow.status = value;
+                    break;
+
+                case 'ring-state-left':
+                    if (this._ringBudsRow)
+                        this._ringBudsRow.statusLeft = value;
+                    break;
             }
         });
 
         this.connect('close-request', () => {
-            if (settingSignalId && this._settings)
-                this._settings.disconnect(settingSignalId);
-
             this._settings = null;
 
             return false;
         });
-    }
-
-    _updateGsettings(key, value) {
-        const pairedDevice = this._settings.get_strv('one-more-buds-list');
-        const existingPathIndex =
-                pairedDevice.findIndex(item => JSON.parse(item).path === this._devicePath);
-        if (existingPathIndex !== -1) {
-            const existingItem = JSON.parse(pairedDevice[existingPathIndex]);
-            existingItem[key] = value;
-            pairedDevice[existingPathIndex] = JSON.stringify(existingItem);
-            this._settings.set_strv('one-more-buds-list', pairedDevice);
-        }
     }
 });

@@ -11,8 +11,8 @@ import {
 export const OneMoreBudsSocket = GObject.registerClass({
     GTypeName: 'BudsLink_OneMoreSocket',
 }, class OneMoreBudsSocket extends SocketHandler {
-    _init(devicePath, profileManager, profile, modelData, callbacks) {
-        super._init(devicePath, profileManager, profile);
+    constructor(devicePath, profileManager, profile, modelData, callbacks) {
+        super(devicePath, profileManager, profile);
         const identifier = getDeviceIdentifier(devicePath);
         this._log = createLogger(`OneMoreSocket-${identifier}`);
         this._log.info('OneMoreSocket init');
@@ -26,15 +26,6 @@ export const OneMoreBudsSocket = GObject.registerClass({
         this.startSocket();
     }
 
-    destroy() {
-        if (this._pendingInitResponse) {
-            if (this._pendingInitResponse.timeoutId)
-                GLib.source_remove(this._pendingInitResponse.timeoutId);
-            this._pendingInitResponse = null;
-        }
-        super.destroy();
-    }
-
     async postConnectInitialization() {
         /* The SonoFlow firmware processes one frame at a time: commands sent
            in a burst before the previous reply arrives are dropped. Send each
@@ -45,9 +36,10 @@ export const OneMoreBudsSocket = GObject.registerClass({
         if (this._modelData?.noiseControl)
             await this._sendCommandAndWait(CommandType.LISTEN_MODE_GET);
 
-        if (this._modelData?.equalizer)
+        if (this._modelData?.equalizer) {
             await this._sendCommandAndWait(
                 this._getEqCommand(CommandType.EQ_MODE_GET));
+        }
 
         if (this._modelData?.ldac)
             await this._sendCommandAndWait(CommandType.GET_LDAC);
@@ -80,15 +72,15 @@ export const OneMoreBudsSocket = GObject.registerClass({
     /* Over-ear models expose the sound-style selector (0x69/0x6A); the
        earbuds use the EQ-mode selector (0x3B/0x3C). */
     _getEqCommand(setOrGet) {
-        return this._modelData?.eqPresetModel === 'presetSound'
-            ? setOrGet === CommandType.EQ_MODE_GET
-                ? CommandType.PRESET_SOUND_GET
-                : CommandType.PRESET_SOUND_SET
-            : setOrGet;
+        if (this._modelData?.eqPresetModel !== 'presetSound')
+            return setOrGet;
+
+        return setOrGet === CommandType.EQ_MODE_GET ? CommandType.PRESET_SOUND_GET
+            : CommandType.PRESET_SOUND_SET;
     }
 
     _nextSeq() {
-        this._seq = (this._seq + 1) & 0xFFFF;
+        this._seq = this._seq + 1 & 0xFFFF;
         return this._seq;
     }
 
@@ -272,6 +264,7 @@ export const OneMoreBudsSocket = GObject.registerClass({
         this._sendCommand(CommandType.TRIPLE_CLICK_SET, [action],
             `Set triple click: ${hexBytes(action)}`);
     }
+
     setLdacMode(enabled) {
         this._sendCommand(CommandType.SET_LDAC, [enabled ? 0x02 : 0x00],
             `Set LDAC mode: ${hexBytes(enabled ? 0x02 : 0x00)}`);
@@ -317,5 +310,14 @@ export const OneMoreBudsSocket = GObject.registerClass({
 
     findStop() {
         this._sendFindCommand(FindDevice.STOP, 'Stop find-my-device');
+    }
+
+    destroy() {
+        if (this._pendingInitResponse) {
+            if (this._pendingInitResponse.timeoutId)
+                GLib.source_remove(this._pendingInitResponse.timeoutId);
+            this._pendingInitResponse = null;
+        }
+        super.destroy();
     }
 });
