@@ -73,7 +73,8 @@ export default {
             },
         },
         gestures: {
-            'single': {type: 'tap', actions: [
+            'single': {
+                type: 'tap', actions: [
                     'play-pause',
                     'skip-forward',
                     'skip-back',
@@ -81,8 +82,10 @@ export default {
                     'noise-control',
                     'game-mode',
                     'none',
-            ]},
-            'double': {type: 'tap', actions: [
+                ],
+            },
+            'double': {
+                type: 'tap', actions: [
                     'play-pause',
                     'skip-forward',
                     'skip-back',
@@ -90,8 +93,10 @@ export default {
                     'noise-control',
                     'game-mode',
                     'none',
-            ]},
-            'triple': {type: 'tap', actions: [
+                ],
+            },
+            'triple': {
+                type: 'tap', actions: [
                     'play-pause',
                     'skip-forward',
                     'skip-back',
@@ -99,14 +104,17 @@ export default {
                     'noise-control',
                     'game-mode',
                     'none',
-            ]},
-            'action-hold': {type: 'tap', actions: [
+                ],
+            },
+            'action-hold': {
+                type: 'tap', actions: [
                     'noise-control',
                     'voice-assistant',
                     'play-pause',
                     'game-mode',
                     'none',
-            ]},
+                ],
+            },
         },
         noiseControlModes: {
             'off': 0x01,

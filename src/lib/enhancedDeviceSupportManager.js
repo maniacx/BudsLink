@@ -1,7 +1,6 @@
 'use strict';
 import GObject from 'gi://GObject';
 
-import {getBluezDeviceProxy} from './bluezDeviceProxy.js';
 import {createLogger, sanitizeDevPath} from './devices/logger.js';
 import {Notifier} from './devices/notifier.js';
 import {ProfileManager} from './devices/profileManager.js';
@@ -71,37 +70,35 @@ export const EnhancedDeviceSupportManager = GObject.registerClass({
         }
     }
 
-    onDeviceSync(path, connected, icon, alias) {
+    onDeviceSync(path, dev, detectionChanged = false) {
         let deviceProps = this._deviceMap.get(path);
         if (!deviceProps) {
             deviceProps = {
-                type: null, connected, dataHandler: null, deviceIcon: icon,
-                enhancedDevice: null, pendingDetection: true, bluezId: null,
-                bluezProxy: null, alias,
+                connected: dev.connected,
+                alias: dev.alias,
+                type: null,
+                dataHandler: null,
+                enhancedDevice: null,
             };
             this._deviceMap.set(path, deviceProps);
         } else {
-            deviceProps = this._deviceMap.get(path);
-            if (deviceProps.connected && !connected)
+            if (deviceProps.connected && !dev.connected)
                 this._destroyEnhancedDevice(path);
 
-            deviceProps.connected = connected;
+            deviceProps.connected = dev.connected;
+            deviceProps.alias = dev.alias;
         }
 
-        if (deviceProps.pendingDetection) {
-            const bluezDeviceProxy = getBluezDeviceProxy(path);
-            const uuids = bluezDeviceProxy.UUIDs ?? [];
+        const resetType = deviceProps.type === 'incompatible' || deviceProps.type === 'gfps';
 
-            if (uuids.length === 0) {
-                this._log.info(`Detection pending path=${sanitizeDevPath(path)} waitingFor=UUIDs`);
-                deviceProps.pendingDetection = true;
-                this._waitForBluezProps(path, bluezDeviceProxy, ['UUIDs'], deviceProps);
-                return {
-                    type: deviceProps.type, dataHandler: deviceProps.dataHandler,
-                    pendingDetection: deviceProps.pendingDetection,
-                };
-            }
+        if (detectionChanged && resetType) {
+            if (deviceProps.type === DeviceTypeGfps)
+                this._destroyEnhancedDevice(path);
 
+            deviceProps.type = null;
+        }
+
+        if (!deviceProps.type) {
             /* ----- Add device variant here _______ */
             const deviceModes = [
                 {
@@ -186,85 +183,32 @@ export const EnhancedDeviceSupportManager = GObject.registerClass({
                 },
             ];
             /* ------------------------------------- */
+
             for (const mode of deviceModes) {
                 if (!mode.enabled)
                     continue;
 
-                const {supported, bluezProps} = mode.check(bluezDeviceProxy, uuids);
-
-                if (supported === 'pending') {
-                    this._log.info(
-                        `Detection pending path=${sanitizeDevPath(path)} type=${mode.type} ` +
-                        `waitingFor=${bluezProps.join(',')}`
-                    );
-                    deviceProps.pendingDetection = true;
-                    this._waitForBluezProps(path, bluezDeviceProxy, bluezProps, deviceProps);
-                    break;
-                }
-
-                if (supported === 'yes') {
+                if (mode.check(dev)) {
                     deviceProps.type = mode.type;
-                    deviceProps.pendingDetection = false;
                     break;
                 }
-                deviceProps.pendingDetection = false;
             }
+
+            if (!deviceProps.type)
+                deviceProps.type = 'incompatible';
         }
-        return {
-            type: deviceProps.type, dataHandler: deviceProps.dataHandler,
-            pendingDetection: deviceProps.pendingDetection,
-        };
+        return {type: deviceProps.type, dataHandler: deviceProps.dataHandler};
     }
-
-    _waitForBluezProps(path, bluezDeviceProxy, bluezProps, deviceProps) {
-        if (deviceProps.bluezId && deviceProps.bluezDeviceProxy)
-            return;
-
-        const allPropsReady = () => {
-            return bluezProps.every(prop => {
-                const value = bluezDeviceProxy[prop];
-                if (Array.isArray(value))
-                    return value.length > 0;
-
-                return value !== null && value !== undefined;
-            });
-        };
-
-        const onPropsChanged = (_iface, changed, _invalidated) => {
-            if (!bluezProps.some(prop => prop in changed))
-                return;
-
-            if (allPropsReady()) {
-                this._log.info(
-                    `Pending detection properties ready path=${sanitizeDevPath(path)} ` +
-                    `props=${bluezProps.join(',')}`
-                );
-                if (this._deviceMap.has(path)) {
-                    const props = this._deviceMap.get(path);
-                    props.bluezDeviceProxy.disconnect(deviceProps.bluezId);
-                    props.bluezId = null;
-                    props.bluezDeviceProxy = null;
-                } else {
-                    deviceProps.bluezDeviceProxy.disconnect(deviceProps.bluezId);
-                    deviceProps.bluezId = null;
-                    deviceProps.bluezDeviceProxy = null;
-                }
-                this._toggle.sync();
-            }
-        };
-
-        deviceProps.bluezId = bluezDeviceProxy.connect('g-properties-changed', onPropsChanged);
-        deviceProps.bluezDeviceProxy = bluezDeviceProxy;
-    }
-
 
     updateEnhancedDevicesInstance() {
         for (const [path, deviceProps] of this._deviceMap.entries()) {
-            if (deviceProps.type && deviceProps.connected && !deviceProps.enhancedDevice) {
+            if (deviceProps.type && deviceProps.type !== 'incompatible' && deviceProps.connected &&
+                    !deviceProps.enhancedDevice) {
                 this._log.info(
                     `Creating enhanced device path=${sanitizeDevPath(path)} ` +
                     `type=${deviceProps.type}`
                 );
+
                 /* ----- Add device variant here _______ */
                 if (deviceProps.type === DeviceTypeAirpods) {
                     deviceProps.enhancedDevice =
@@ -349,13 +293,6 @@ export const EnhancedDeviceSupportManager = GObject.registerClass({
             return;
 
         const deviceProps = this._deviceMap.get(path);
-
-        if (deviceProps.bluezId && deviceProps.bluezDeviceProxy) {
-            deviceProps.bluezDeviceProxy.disconnect(deviceProps.bluezId);
-            deviceProps.bluezDeviceProxy = null;
-            deviceProps.bluezId = null;
-        }
-
         deviceProps.dataHandler = null;
         deviceProps.enhancedDevice?.destroy();
         deviceProps.enhancedDevice = null;

@@ -25,11 +25,8 @@ const EdifierSppUUID = 'edf00000-edfe-dfed-fedf-edfedfedfedf';
 const EdifierGattNotifyUUID = '48090001-1a48-11e9-ab14-d663bd873d93';
 const EdifierGattWriteUUID = '48090002-1a48-11e9-ab14-d663bd873d93';
 
-export function isEdifierBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    const supported = uuids.some(u => u.toLowerCase() === EdifierSppUUID)
-        ? 'yes' : 'no';
-    return {supported, bluezProps};
+export function isEdifierBuds(dev) {
+    return dev.uuids.includes(EdifierSppUUID);
 }
 
 export const EdifierBudsDevice = GObject.registerClass({

@@ -10,9 +10,13 @@ const OBJ_MANAGER_IFACE = 'org.freedesktop.DBus.ObjectManager';
 const FD_PROPS_IFACE = 'org.freedesktop.DBus.Properties';
 const DEVICE_IFACE = 'org.bluez.Device1';
 
+const DETECTION_PROPS = ['UUIDs', 'Modalias', 'Name', 'Alias'];
+
 export const BluetoothClient = GObject.registerClass({
     Signals: {
-        'devices-update': {},
+        'devices-update': {
+            param_types: [GObject.TYPE_STRING, GObject.TYPE_BOOLEAN],
+        },
     },
 }, class BluetoothClient extends GObject.Object {
     constructor() {
@@ -48,11 +52,15 @@ export const BluetoothClient = GObject.registerClass({
                 if (DEVICE_IFACE in ifaces) {
                     const props = ifaces[DEVICE_IFACE];
                     const paired = props?.Paired?.deepUnpack?.();
+
                     if (paired) {
-                        const connected = props?.Connected?.deepUnpack?.();
-                        const icon = props?.Icon?.deepUnpack?.();
-                        const alias = props?.Alias?.deepUnpack?.();
-                        this.devices.set(path, {connected, icon, alias});
+                        this.devices.set(path, {
+                            connected: props?.Connected?.deepUnpack?.(),
+                            alias: props?.Alias?.deepUnpack?.(),
+                            name: props?.Name?.deepUnpack?.(),
+                            modalias: props?.Modalias?.deepUnpack?.(),
+                            uuids: props?.UUIDs?.deepUnpack?.() ?? [],
+                        });
                     }
                 }
             }
@@ -77,7 +85,7 @@ export const BluetoothClient = GObject.registerClass({
                 this._onInterfacesRemoved.bind(this)
             );
 
-            this.emit('devices-update');
+            this.emit('devices-update', '', false);
         } catch (e) {
             this._log.error(e);
         }
@@ -90,45 +98,48 @@ export const BluetoothClient = GObject.registerClass({
             return;
 
         this.devices.delete(objPath);
-        this.emit('devices-update');
+        this.emit('devices-update', objPath, false);
     }
 
     _onPropertiesChanged(conn, sender, path, iface, signal, params) {
         const [ifaceName, changed] = params.deepUnpack();
-        if (ifaceName !== 'org.bluez.Device1')
-            return;
 
-        if (!('Connected' in changed || 'Paired' in changed))
+        if (ifaceName !== DEVICE_IFACE)
             return;
 
         const hasPath = this.devices.has(path);
         const bluezProxy = getBluezDeviceProxy(path);
+
         if (!bluezProxy)
             return;
 
         const paired = bluezProxy.Paired;
+
         if (!paired) {
             if (hasPath) {
                 this.devices.delete(path);
-                this.emit('devices-update');
+                this.emit('devices-update', path, false);
             }
             return;
         }
 
-        const connected = bluezProxy.Connected;
-        const icon = bluezProxy.Icon;
-        const alias = bluezProxy.Alias;
+        const detectionChanged = DETECTION_PROPS.some(prop => prop in changed);
 
-        if (!hasPath) {
-            this.devices.set(path, {connected, icon, alias});
-            this.emit('devices-update');
-        }
+        const relevantChanged = detectionChanged || 'Connected' in changed || 'Paired' in changed;
 
-        const device = this.devices.get(path);
-        if (device.connected !== connected || device.icon !== icon || device.alias !== alias) {
-            this.devices.set(path, {connected, icon, alias});
-            this.emit('devices-update');
-        }
+        if (!relevantChanged)
+            return;
+
+        const device = {
+            connected: bluezProxy.Connected,
+            alias: bluezProxy.Alias,
+            name: bluezProxy.Name,
+            modalias: bluezProxy.Modalias,
+            uuids: bluezProxy.UUIDs ?? [],
+        };
+
+        this.devices.set(path, device);
+        this.emit('devices-update', path, detectionChanged);
     }
 
     destroy() {
@@ -137,6 +148,7 @@ export const BluetoothClient = GObject.registerClass({
                 this._bus.signal_unsubscribe(this._propsSignalId);
                 this._propsSignalId = null;
             }
+
             if (this._ifaceRemovedSignalId) {
                 this._bus.signal_unsubscribe(this._ifaceRemovedSignalId);
                 this._ifaceRemovedSignalId = null;

@@ -15,10 +15,8 @@ export const DeviceTypeOpoBuds = 'opoBuds';
 
 const OpoBudsUUID = '0000079a-d102-11e1-9b23-00025b00a5a5';
 
-export function isOpoBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    const supported = uuids.some(uuid => uuid.toLowerCase() === OpoBudsUUID) ? 'yes' : 'no';
-    return {supported, bluezProps};
+export function isOpoBuds(dev) {
+    return dev.uuids.includes(OpoBudsUUID);
 }
 
 export const OpoBudsDevice = GObject.registerClass({

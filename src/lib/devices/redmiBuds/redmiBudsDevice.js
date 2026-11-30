@@ -18,10 +18,9 @@ const localizedLabel = (translation, original) =>
     translation === original ? _(original) : translation;
 
 const RedmiBudsUUID = '0000fd2d-0000-1000-8000-00805f9b34fb';
-export function isRedmiBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    const supported = uuids.includes(RedmiBudsUUID) ? 'yes' : 'no';
-    return {supported, bluezProps};
+
+export function isRedmiBuds(dev) {
+    return dev.uuids.includes(RedmiBudsUUID);
 }
 
 export const RedmiBudsDevice = GObject.registerClass({

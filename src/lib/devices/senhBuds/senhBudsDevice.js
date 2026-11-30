@@ -17,10 +17,9 @@ import {BtDeviceState, DeviceManagementAction} from '../commonEmuns.js';
 export const DeviceTypeSenhBuds = 'senhBuds';
 
 const SenhBudsUUID = 'a2129ff3-081b-4c45-8afe-469d9c4842ec';
-export function isSenhBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    const supported = uuids.includes(SenhBudsUUID) ? 'yes' : 'no';
-    return {supported, bluezProps};
+
+export function isSenhBuds(dev) {
+    return dev.uuids.includes(SenhBudsUUID);
 }
 
 export const SenhBudsDevice = GObject.registerClass({

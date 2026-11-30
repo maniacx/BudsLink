@@ -19,29 +19,19 @@ import {ConfigureWindow} from '../../../preferences/devices/airpods/configureWin
 export const DeviceTypeAirpods = 'airpods';
 
 const AirpodsUUID = '74ec2172-0bad-4d01-8f77-997b2be0722a';
-export function isAirpods(bluezDeviceProxy, uuids) {
-    const bluezProps = ['Modalias'];
-    let supported = 'no';
 
-    if (!uuids.includes(AirpodsUUID))
-        return {supported, bluezProps};
-
-    const modalias = bluezDeviceProxy.Modalias;
-    if (!modalias) {
-        supported = 'pending';
-        return {supported, bluezProps};
-    }
+export function isAirpods(dev) {
+    if (!dev.uuids.includes(AirpodsUUID))
+        return false;
 
     const regex = /v004Cp([0-9A-Fa-f]{4})d/;
-    const match = modalias.match(regex);
+    const match = dev.modalias?.match(regex);
+
     if (!match)
-        return {supported, bluezProps};
+        return false;
 
     const model = match[1].toUpperCase();
-    if (AirpodsModelList.some(m => m.key === model))
-        supported = 'yes';
-
-    return {supported, bluezProps};
+    return AirpodsModelList.some(m => m.key === model);
 }
 
 export const AirpodsDevice = GObject.registerClass({

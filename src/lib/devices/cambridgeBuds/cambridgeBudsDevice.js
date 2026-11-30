@@ -52,25 +52,14 @@ function findModel(name) {
     return CambridgeBudsModelList.find(m => m.namePattern.test(name)) ?? null;
 }
 
-export function isCambridgeBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = ['Name'];
-    let supported = 'no';
+export function isCambridgeBuds(dev) {
+    const deviceUuids = dev.uuids.map(u => u.toLowerCase());
 
-    const deviceUuids = uuids.map(u => u.toLowerCase());
     if (!deviceUuids.includes(SppUUid) ||
             !QualcommVendorUuids.every(u => deviceUuids.includes(u)))
-        return {supported, bluezProps};
+        return false;
 
-    const name = bluezDeviceProxy.Name;
-    if (!name) {
-        supported = 'pending';
-        return {supported, bluezProps};
-    }
-
-    if (findModel(name))
-        supported = 'yes';
-
-    return {supported, bluezProps};
+    return findModel(dev.name) !== null;
 }
 
 export const CambridgeBudsDevice = GObject.registerClass({

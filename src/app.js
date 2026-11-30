@@ -175,6 +175,9 @@ export const BudsLinkApplication = GObject.registerClass({
         this.soundcoreEnabled = true;
         this.gfpsEnabled = true;
 
+
+        this._syncRunning = false;
+        this._syncPending = false;
         this._client = new BluetoothClient();
         this._deviceManager = new EnhancedDeviceSupportManager(this);
         this._initialize();
@@ -256,7 +259,12 @@ export const BudsLinkApplication = GObject.registerClass({
         try {
             await this._client.initClient();
             this._sync();
-            this._client.connect('devices-update', () => this._sync());
+            this._clientId = this._client.connect('devices-update', (client, path, changed) => {
+                if (changed)
+                    this._detectionPending.add(path);
+
+                this.sync();
+            });
         } catch (e) {
             this._log.error(e);
         }
@@ -269,19 +277,20 @@ export const BudsLinkApplication = GObject.registerClass({
         }
 
         this._syncRunning = true;
-
-        do {
-            this._syncPending = false;
-            this._sync();
-        } while (this._syncPending);
-
+        this._syncPending = false;
+        const detectionPending = this._detectionPending;
+        this._detectionPending = new Set();
+        this._sync(detectionPending);
         this._syncRunning = false;
+
+        if (this._syncPending || this._detectionPending.size > 0)
+            this.sync();
     }
 
-    _sync() {
+    _sync(detectionPending = new Set()) {
         for (const [path, dev] of this._client.devices) {
             const deviceProp =
-                this._deviceManager.onDeviceSync(path, dev.connected, dev.icon, dev.alias);
+                this._deviceManager.onDeviceSync(path, dev, detectionPending.has(path));
 
             if (this._compDevices.has(path)) {
                 const props = this._compDevices.get(path);
@@ -298,8 +307,8 @@ export const BudsLinkApplication = GObject.registerClass({
                     continue;
                 }
 
-                const dataHandlerRecieved =
-                dev.connected && deviceProp.dataHandler && !props.dataHandler;
+                const dataHandlerRecieved = dev.connected && deviceProp.dataHandler &&
+                !props.dataHandler;
 
                 if (dataHandlerRecieved) {
                     props.dataHandler = deviceProp.dataHandler;

@@ -14,10 +14,9 @@ import {ConfigureWindow} from '../../../preferences/devices/nothingBuds/configur
 export const DeviceTypeNothingBuds = 'nothingBuds';
 
 const NothingBudsUUID = 'aeac4a03-dff5-498f-843a-34487cf133eb';
-export function isNothingBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    const supported = uuids.includes(NothingBudsUUID) ? 'yes' : 'no';
-    return {supported, bluezProps};
+
+export function isNothingBuds(dev) {
+    return dev.uuids.includes(NothingBudsUUID);
 }
 
 export const NothingBudsDevice = GObject.registerClass({

@@ -15,14 +15,8 @@ import {
 
 export {DeviceTypeGoogleBuds};
 
-export function isGoogleBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    let supported = 'no';
-
-    if (uuids.includes(MaestroUUID))
-        supported = 'yes';
-
-    return {supported, bluezProps};
+export function isGoogleBuds(dev) {
+    return dev.uuids.includes(MaestroUUID);
 }
 
 export const GoogleBudsDevice = GObject.registerClass({

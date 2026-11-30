@@ -41,16 +41,14 @@ const SoundModeKeys = [
 ];
 
 function findModelByUuids(uuids) {
-    const lower = uuids.map(u => u.toLowerCase());
-    return SoundcoreConfiguration.find(m => lower.includes(vendorUuidForModel(m.modelCode)));
+    return SoundcoreConfiguration.find(m =>
+        uuids.includes(vendorUuidForModel(m.modelCode))
+    );
 }
 
-export function isSoundcore(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    const lower = uuids.map(u => u.toLowerCase());
-    // Some Soundcore models share the vendor uuid prefix but have no serial port (no ANC)
-    const supported = lower.includes(SppUUid) && findModelByUuids(lower) ? 'yes' : 'no';
-    return {supported, bluezProps};
+export function isSoundcore(dev) {
+    // Some Soundcore models share the vendor UUID prefix but have no serial port (no ANC)
+    return dev.uuids.includes(SppUUid) && !!findModelByUuids(dev.uuids);
 }
 
 export const SoundcoreDevice = GObject.registerClass({

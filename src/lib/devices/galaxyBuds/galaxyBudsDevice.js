@@ -21,27 +21,15 @@ import {
 export const DeviceTypeGalaxyBuds = 'galaxyBuds';
 export const DeviceTypeGalaxyLegacy = 'galaxybudslegacy';
 
-export function isGalaxyLegacy(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    let supported = 'no';
-
-    if (uuids.includes(SamsungMepSppUUID) && uuids.includes(BudsLegacyUUID))
-        supported = 'yes';
-
-    return {supported, bluezProps};
+export function isGalaxyLegacy(dev) {
+    return dev.uuids.includes(SamsungMepSppUUID) &&
+        dev.uuids.includes(BudsLegacyUUID);
 }
 
-export function isGalaxyBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
-    let supported = 'no';
-
-    if (uuids.includes(SamsungMepSppUUID) && uuids.includes(SppUUid)) {
-        const name = bluezDeviceProxy.Name;
-        if (checkForSamsungBuds(uuids, name))
-            supported = 'yes';
-    }
-
-    return {supported, bluezProps};
+export function isGalaxyBuds(dev) {
+    return dev.uuids.includes(SamsungMepSppUUID) &&
+        dev.uuids.includes(SppUUid) &&
+        checkForSamsungBuds(dev.uuids, dev.name);
 }
 
 export const GalaxyBudsDevice = GObject.registerClass({

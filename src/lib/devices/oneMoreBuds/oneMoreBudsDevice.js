@@ -33,25 +33,12 @@ const OneMoreAliasPatterns = [
     /1MORE\s+Neo|EO007/i,
 ];
 
-export function isOneMoreBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = ['Name'];
-    let supported = 'no';
+export function isOneMoreBuds(dev) {
+    if (!dev.uuids.includes(SppUUid) ||
+            !dev.uuids.includes(OneMoreVendorUUID))
+        return false;
 
-    const hasUUID = uuid => uuids.some(u => u.toLowerCase() === uuid);
-
-    if (!hasUUID(SppUUid) || !hasUUID(OneMoreVendorUUID))
-        return {supported, bluezProps};
-
-    const name = bluezDeviceProxy.Name;
-    if (!name) {
-        supported = 'pending';
-        return {supported, bluezProps};
-    }
-
-    if (OneMoreAliasPatterns.some(p => p.test(name)))
-        supported = 'yes';
-
-    return {supported, bluezProps};
+    return OneMoreAliasPatterns.some(p => p.test(dev.name));
 }
 
 export const OneMoreBudsDevice = GObject.registerClass({

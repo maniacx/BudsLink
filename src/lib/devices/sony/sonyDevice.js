@@ -23,37 +23,22 @@ const SonyUUIDv2 = '956c7b26-d49a-4ba8-b03f-b17d393cb6e2';
 export const DeviceTypeSonyV1 = 'sonyV1';
 export const DeviceTypeSonyV2 = 'sonyV2';
 
-function isSony(bluezDeviceProxy, uuids, uuid) {
-    const bluezProps = ['Modalias'];
-    let supported = 'no';
+function isSony(dev, uuid) {
+    if (!dev.uuids.includes(uuid))
+        return false;
 
-    if (!uuids.includes(uuid))
-        return {supported, bluezProps};
-
-    const modalias = bluezDeviceProxy.Modalias;
-    if (!modalias) {
-        supported = 'pending';
-        return {supported, bluezProps};
-    }
-
-    const name = bluezDeviceProxy.Name;
-
-    const isCompatible = SonyConfiguration.some(model =>
-        model.modaliasPrefix && modalias.includes(model.modaliasPrefix) ||
-        model.pattern && model.pattern.test(name)
+    return SonyConfiguration.some(model =>
+        model.modaliasPrefix && dev.modalias?.includes(model.modaliasPrefix) ||
+        model.pattern && model.pattern.test(dev.name)
     );
-    if (isCompatible)
-        supported = 'yes';
-
-    return {supported, bluezProps};
 }
 
-export function isSonyV1(bluezDeviceProxy, uuids) {
-    return isSony(bluezDeviceProxy, uuids, SonyUUIDv1);
+export function isSonyV1(dev) {
+    return isSony(dev, SonyUUIDv1);
 }
 
-export function isSonyV2(bluezDeviceProxy, uuids) {
-    return isSony(bluezDeviceProxy, uuids, SonyUUIDv2);
+export function isSonyV2(dev) {
+    return isSony(dev, SonyUUIDv2);
 }
 
 export const SonyDevice = GObject.registerClass({

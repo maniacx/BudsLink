@@ -12,13 +12,12 @@ import {DeviceTypeGfps, GfpsUUID, ANCMode} from './gfpsConfig.js';
 
 export {DeviceTypeGfps};
 
-export function isGfps(bluezDeviceProxy, uuids) {
-    const bluezProps = [];
+export function isGfps(dev) {
     // Bypass true Google Pixel Buds so that GoogleBudsDevice (libmaestro) handles them
-    if (uuids.includes('25e97ff7-24ce-4c4c-8951-f764a708f7b5'))
-        return {supported: 'no', bluezProps};
-    const supported = uuids.includes(GfpsUUID) ? 'yes' : 'no';
-    return {supported, bluezProps};
+    if (dev.uuids.includes('25e97ff7-24ce-4c4c-8951-f764a708f7b5'))
+        return false;
+
+    return dev.uuids.includes(GfpsUUID);
 }
 
 export const GfpsDevice = GObject.registerClass({
