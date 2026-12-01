@@ -364,6 +364,10 @@ export const BudsLinkApplication = GObject.registerClass({
             this._sigtermId = 0;
         }
 
+        if (this._clientId && this._client)
+            this._client.disconnect(this._clientId);
+        this._clientId = null;
+
         if (this._bgSettingsId && this.settings) {
             this.settings.disconnect(this._bgSettingsId);
             this._bgSettingsId = 0;
