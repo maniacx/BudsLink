@@ -3,9 +3,6 @@ import Adw from 'gi://Adw';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
-import {
-    supportedAudioSingleIcons, supportedCaseIcons
-} from '../../../lib/widgets/iconGroups.js';
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 
 export const ConfigureWindow = GObject.registerClass({
@@ -39,10 +36,11 @@ export const ConfigureWindow = GObject.registerClass({
         toolViewBar.set_content(page);
         this.set_content(toolViewBar);
 
+        // Need to fix this, when adapting to DeviceInfo
         const iconSelector = new IconSelectorWidget({
-            iconList: supportedAudioSingleIcons,
+            hasMultiple: true,
             initialIcon: this._settingsItems['icon'] || 'earbuds',
-            caseIconList: supportedCaseIcons,
+            hasCase: true,
             initialCaseIcon: this._settingsItems['case'] || 'case-normal',
             mac,
             fw: this._settingsItems['fw-version'] || '',

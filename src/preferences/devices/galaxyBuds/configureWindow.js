@@ -3,7 +3,6 @@ import Adw from 'gi://Adw';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
-import {supportedAudioDualIcons, supportedCaseIcons} from '../../../lib/widgets/iconGroups.js';
 import {DropDownRowWidget} from './../../widgets/dropDownRowWidget.js';
 import {SliderRowWidget} from './../../widgets/sliderRowWidget.js';
 import {CheckBoxesRowWidget} from './../../widgets/checkBoxesRowWidget.js';
@@ -75,20 +74,11 @@ export const ConfigureWindow = GObject.registerClass({
         toolViewBar.set_content(this._page);
         this.set_content(toolViewBar);
 
-        const iconList = supportedAudioDualIcons;
-
-        let caseIconList = [];
-        let initialCaseIcon = '';
-        if (this._features.caseBattery) {
-            caseIconList = supportedCaseIcons;
-            initialCaseIcon = this._settingsItems['case'];
-        }
-
         const iconSelector = new IconSelectorWidget({
-            iconList,
+            hasMultiple: true,
             initialIcon: this._settingsItems['icon'],
-            caseIconList,
-            initialCaseIcon,
+            hasCase: this._features.caseBattery,
+            initialCaseIcon: this._features.caseBattery ? this._settingsItems['case'] : '',
             mac,
             fw: this._settingsItems['fw-version'],
             lSn: this._settingsItems['lsn'],

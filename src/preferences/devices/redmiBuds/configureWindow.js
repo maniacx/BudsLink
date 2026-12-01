@@ -3,9 +3,6 @@ import Adw from 'gi://Adw';
 import GObject from 'gi://GObject';
 import {gettext as _, pgettext} from 'gettext';
 
-import {
-    supportedAudioSingleIcons, supportedAudioDualIcons, supportedCaseIcons
-} from '../../../lib/widgets/iconGroups.js';
 import {DropDownRowWidget} from './../../widgets/dropDownRowWidget.js';
 import {CheckBoxesRowWidget} from './../../widgets/checkBoxesRowWidget.js';
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
@@ -66,21 +63,11 @@ export const ConfigureWindow = GObject.registerClass({
         toolViewBar.set_content(this._page);
         this.set_content(toolViewBar);
 
-        const iconList = this._modelData.batteryMutiple ? supportedAudioDualIcons
-            : supportedAudioSingleIcons;
-
-        let caseIconList = [];
-        let initialCaseIcon = '';
-        if (this._modelData.batteryCase) {
-            caseIconList = supportedCaseIcons;
-            initialCaseIcon = this._devInfo.getValue('case');
-        }
-
         const iconSelector = new IconSelectorWidget({
-            iconList,
+            hasMultiple: this._modelData.batteryMutiple,
             initialIcon: this._devInfo.getValue('icon'),
-            caseIconList,
-            initialCaseIcon,
+            hasCase: this._modelData.batteryCase,
+            initialCaseIcon: this._modelData.batteryCase ? this._devInfo.getValue('case') : '',
             mac: this._devInfo.mac,
             fw: this._devInfo.getValue('fw-version'),
             serial: this._devInfo.getValue('serial'),

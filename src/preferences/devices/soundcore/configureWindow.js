@@ -4,9 +4,6 @@ import Gtk from 'gi://Gtk';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
-import {
-    supportedAudioSingleIcons, supportedCaseIcons
-} from '../../../lib/widgets/iconGroups.js';
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 import {DropDownRowWidget} from './../../widgets/dropDownRowWidget.js';
 import {EqualizerWidget} from './../../widgets/equalizerWidget.js';
@@ -214,16 +211,16 @@ export const ConfigureWindow = GObject.registerClass({
         const serial = this._settingsItems['serial'] ?? '';
 
         const iconSelector = new IconSelectorWidget({
-            iconList: supportedAudioSingleIcons,
+            hasMultiple: this._modelData.batteryDual,
             initialIcon: this._settingsItems['icon'] || this._modelData.budsIcon,
-            caseIconList: supportedCaseIcons,
-            initialCaseIcon: this._settingsItems['case'] || this._modelData.case,
+            hasCase: this._modelData.batteryCase,
+            initialCaseIcon: this._modelData.batteryCase ? this._settingsItems['case'] ||
+                    this._modelData.case : '',
             mac,
             fw,
             lFw,
             rFw,
             serial,
-
         });
 
         iconSelector.connect('notify::selected-icon', () => {

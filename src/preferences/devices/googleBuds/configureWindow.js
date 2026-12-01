@@ -3,9 +3,6 @@ import Adw from 'gi://Adw';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
-import {
-    supportedAudioDualIcons, supportedCaseIcons
-} from '../../../lib/widgets/iconGroups.js';
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 import {EqualizerWidget} from './../../widgets/equalizerWidget.js';
 import {DropDownRowWidget} from './../../widgets/dropDownRowWidget.js';
@@ -45,9 +42,9 @@ export const ConfigureWindow = GObject.registerClass({
         this.set_content(toolViewBar);
 
         const iconSelector = new IconSelectorWidget({
-            iconList: supportedAudioDualIcons,
+            hasMultiple: true,
             initialIcon: this._settingsItems['icon'] || 'earbuds',
-            caseIconList: supportedCaseIcons,
+            hasCase: true,
             initialCaseIcon: this._settingsItems['case'] || 'case-oval',
             mac,
             fw: this._settingsItems['fw-version'] || '',

@@ -4,6 +4,10 @@ import Gtk from 'gi://Gtk';
 import Adw from 'gi://Adw';
 import {gettext as _} from 'gettext';
 
+import {
+    supportedAudioSingleIcons, supportedAudioDualIcons, supportedCaseIcons
+} from '../../lib/widgets/iconGroups.js';
+
 export const IconSelectorWidget = GObject.registerClass({
     GTypeName: 'BudsLink_IconSelectorWidget',
     Properties: {
@@ -28,9 +32,9 @@ export const IconSelectorWidget = GObject.registerClass({
             grpTitle = _('Icon'),
             rowTitle = _('Select Icon'),
             rowSubtitle = _('Choose the icon used to represent this device'),
-            iconList = [],
+            hasMultiple = false,
             initialIcon = '',
-            caseIconList = [],
+            hasCase = false,
             initialCaseIcon = '',
             mac = '',
             fw = '',
@@ -197,8 +201,8 @@ export const IconSelectorWidget = GObject.registerClass({
 
         this.set_header_suffix(infoButton);
 
-        this._supportedIcons = iconList;
-        this._caseIcons = caseIconList;
+        this._supportedIcons = hasMultiple ? supportedAudioDualIcons : supportedAudioSingleIcons;
+        this._caseIcons = hasCase ? supportedCaseIcons : [];
 
         this._updatingProgrammatically = false;
         this._lastIcon = initialIcon;

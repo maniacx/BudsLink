@@ -4,9 +4,6 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'gettext';
 
-import {
-    supportedAudioSingleIcons, supportedAudioDualIcons, supportedCaseIcons
-} from '../../../lib/widgets/iconGroups.js';
 import {LongPressBits} from '../../../lib/devices/airpods/airpodsConfig.js';
 import {CheckBoxesRowWidget} from './../../widgets/checkBoxesRowWidget.js';
 import {RadioButtonRowWidget} from './../../widgets/radioButtonRowWidget.js';
@@ -60,21 +57,13 @@ export const  ConfigureWindow = GObject.registerClass({
         toolViewBar.set_content(page);
         this.set_content(toolViewBar);
 
-        const iconList = modelData.batteryType === 1 ? supportedAudioSingleIcons
-            : supportedAudioDualIcons;
-
-        let caseIconList = [];
-        let initialCaseIcon = '';
-        if (modelData.batteryType === 3) {
-            caseIconList = supportedCaseIcons;
-            initialCaseIcon = devInfo.getValue('case');
-        }
+        const hasMultipleBatt = modelData.batteryType === 3;
 
         const iconSelector = new IconSelectorWidget({
-            iconList,
+            hasMultiple: hasMultipleBatt,
             initialIcon: devInfo.getValue('icon'),
-            caseIconList,
-            initialCaseIcon,
+            hasCase: hasMultipleBatt,
+            initialCaseIcon: hasMultipleBatt ? devInfo.getValue('case') : '',
             mac: devInfo.mac,
         });
 

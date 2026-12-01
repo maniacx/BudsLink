@@ -15,9 +15,6 @@ import {DeviceManagementRow} from '../../widgets/deviceMgmtRowWidget.js';
 import {EarTipStatus, EarTipFitTestRow} from '../../widgets/earTipFitTestRow.js';
 import {BtDeviceState, DeviceManagementAction} from '../../../lib/devices/commonEmuns.js';
 import {
-    supportedAudioDualIcons, supportedAudioSingleIcons, supportedCaseIcons
-} from '../../../lib/widgets/iconGroups.js';
-import {
     buildPlaceholderGesturesHex, decodeGesturesHex, encodeGesturesHex
 } from '../../../lib/devices/opoBuds/opoBudsConfig.js';
 
@@ -69,21 +66,11 @@ export const ConfigureWindow = GObject.registerClass({
         toolViewBar.set_content(this._page);
         this.set_content(toolViewBar);
 
-        const iconList = this._modelData.batteryLR ? supportedAudioDualIcons
-            : supportedAudioSingleIcons;
-
-        let caseIconList = [];
-        let initialCaseIcon = '';
-        if (this._modelData.batteryCase) {
-            caseIconList = supportedCaseIcons;
-            initialCaseIcon = this._devInfo.getValue('case');
-        }
-
         const iconSelector = new IconSelectorWidget({
-            iconList,
+            hasMultiple: this._modelData.batteryLR,
             initialIcon: this._devInfo.getValue('icon'),
-            caseIconList,
-            initialCaseIcon,
+            hasCase: this._modelData.batteryCase,
+            initialCaseIcon: this._modelData.batteryCase ? this._devInfo.getValue('case') : '',
             mac: this._devInfo.mac,
             fw: this._devInfo.getValue('fw-version'),
         });
