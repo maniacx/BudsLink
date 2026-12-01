@@ -18,30 +18,21 @@ import {BtDeviceState, DeviceManagementAction} from '../commonEmuns.js';
 import {ConfigureWindow} from '../../../preferences/devices/boseBuds/configureWindow.js';
 
 export const DeviceTypeBoseBuds = 'boseBuds';
+
 const BoseBudsUUID = '00000000-deca-fade-deca-deafdecacaff';
-export function isBoseBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = ['Modalias'];
-    let supported = 'no';
 
-    if (!uuids.includes(BoseBudsUUID) || !uuids.includes(SppUUid))
-        return {supported, bluezProps};
-
-    const modalias = bluezDeviceProxy.Modalias;
-    if (!modalias) {
-        supported = 'pending';
-        return {supported, bluezProps};
-    }
+export function isBoseBuds(dev) {
+    if (!dev.uuids.includes(BoseBudsUUID) || !dev.uuids.includes(SppUUid))
+        return false;
 
     const regex = /v009Ep([0-9A-Fa-f]{4})d/;
-    const match = modalias.match(regex);
+    const match = dev.modalias?.match(regex);
+
     if (!match)
-        return {supported, bluezProps};
+        return false;
 
     const modelId = match[1].toUpperCase();
-    if (BoseBudsModelList.some(m => m.id === modelId))
-        supported = 'yes';
-
-    return {supported, bluezProps};
+    return BoseBudsModelList.some(m => m.id === modelId);
 }
 
 export const BoseBudsDevice = GObject.registerClass({
