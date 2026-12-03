@@ -150,11 +150,6 @@ export const EnhancedDeviceSupportManager = GObject.registerClass({
                     type: DeviceTypeSenhBuds,
                 },
                 {
-                    enabled: this._toggle.montblancBudsEnabled,
-                    check: isMontblancBuds,
-                    type: DeviceTypeMontblancBuds,
-                },
-                {
                     enabled: this._toggle.boseBudsEnabled,
                     check: isBoseBuds,
                     type: DeviceTypeBoseBuds,
@@ -183,6 +178,11 @@ export const EnhancedDeviceSupportManager = GObject.registerClass({
                     enabled: this._toggle.soundcoreEnabled,
                     check: isSoundcore,
                     type: DeviceTypeSoundcore,
+                },
+                {
+                    enabled: this._toggle.montblancBudsEnabled,
+                    check: isMontblancBuds,
+                    type: DeviceTypeMontblancBuds,
                 },
                 {
                     enabled: this._toggle.gfpsEnabled,

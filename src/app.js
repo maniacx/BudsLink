@@ -176,7 +176,6 @@ export const BudsLinkApplication = GObject.registerClass({
         this.soundcoreEnabled = true;
         this.gfpsEnabled = true;
 
-
         this._syncRunning = false;
         this._syncPending = false;
         this._client = new BluetoothClient();
@@ -309,7 +308,7 @@ export const BudsLinkApplication = GObject.registerClass({
                 }
 
                 const dataHandlerRecieved = dev.connected && deviceProp.dataHandler &&
-                !props.dataHandler;
+                    !props.dataHandler;
 
                 if (dataHandlerRecieved) {
                     props.dataHandler = deviceProp.dataHandler;

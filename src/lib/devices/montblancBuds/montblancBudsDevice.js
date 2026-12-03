@@ -8,6 +8,7 @@ import {createLogger, getDeviceIdentifier, hexBytes} from '../logger.js';
 import {SppUUidType, SppUUid} from '../deviceUtils.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {getBluezDeviceProxy} from '../../bluezDeviceProxy.js';
+import {getBluezBatteryDeviceProxy} from '../../bluezBatteryDeviceProxy.js';
 import {MontblancBudsSocket} from './montblancBudsSocket.js';
 import {
     MontblancBudsModelList, AncState, AncMode, AncSubModes, ancFamily
@@ -34,14 +35,6 @@ const Modes = ['off', 'anc', 'live'];
 // Options box (radio row) shown under the toggle for each family.
 const SubModeBox = {anc: 1, live: 2};
 
-const BatteryInterface = `
-<node>
-  <interface name="org.bluez.Battery1">
-    <property name="Percentage" type="y" access="read"/>
-  </interface>
-</node>`;
-const BatteryProxy = Gio.DBusProxy.makeProxyWrapper(BatteryInterface);
-
 function findModel(name) {
     if (!name)
         return null;
@@ -49,25 +42,19 @@ function findModel(name) {
     return MontblancBudsModelList.find(m => m.namePattern.test(name)) ?? null;
 }
 
-export function isMontblancBuds(bluezDeviceProxy, uuids) {
-    const bluezProps = ['Name'];
-    let supported = 'no';
+export function isMontblancBuds(dev) {
+    const deviceUuids = dev.uuids.map(u => u.toLowerCase());
 
-    const deviceUuids = uuids.map(u => u.toLowerCase());
     if (!deviceUuids.includes(SppUUid) ||
-            !QualcommVendorUuids.every(u => deviceUuids.includes(u)))
-        return {supported, bluezProps};
+        !QualcommVendorUuids.every(u => deviceUuids.includes(u)))
+        return false;
 
-    const name = bluezDeviceProxy.Name;
-    if (!name) {
-        supported = 'pending';
-        return {supported, bluezProps};
-    }
+    const name = dev.name || dev.alias;
 
-    if (findModel(name))
-        supported = 'yes';
+    if (!name)
+        return false;
 
-    return {supported, bluezProps};
+    return MontblancBudsModelList.some(m => m.namePattern.test(name));
 }
 
 export const MontblancBudsDevice = GObject.registerClass({
@@ -125,7 +112,7 @@ export const MontblancBudsDevice = GObject.registerClass({
         this._config.battery1ShowOnDisconnect = true;
         this._config.showSettingsButton = false;
 
-        const labels = {off: _('Off'), anc: _('Noise Cancellation'), live: _('Live Mode')};
+        const labels = {off: _('Off'), anc: _('Noise Cancellation'), live: _('Ambient')};
         const icons = {
             off: 'bbm-anc-off-symbolic',
             anc: 'bbm-anc-on-symbolic',
@@ -143,7 +130,7 @@ export const MontblancBudsDevice = GObject.registerClass({
             [AncMode.OFFICE]: _('Office'),
             [AncMode.SPORTS]: _('Sports'),
             [AncMode.ATTENTION]: _('Attention'),
-            [AncMode.VOICE_FOCUS]: _('Voice Focus'),
+            [AncMode.VOICE_FOCUS]: _('Focus on Voice'),
             [AncMode.ENVIRONMENT]: _('Environment'),
         };
         for (const [family, box] of Object.entries(SubModeBox)) {
@@ -170,7 +157,7 @@ export const MontblancBudsDevice = GObject.registerClass({
 
     _watchBattery() {
         try {
-            this._battery = new BatteryProxy(Gio.DBus.system, 'org.bluez', this._devicePath);
+            this._battery = bluezBatteryDeviceProxy(this._devicePath);
             this._batteryId = this._battery.connect('g-properties-changed',
                 () => this._updateBattery());
             this._updateBattery();
