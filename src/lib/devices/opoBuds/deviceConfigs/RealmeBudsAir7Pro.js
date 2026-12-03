@@ -120,6 +120,11 @@ export default {
             'action-hold': {
                 type: 'tap',
                 actions: [
+                    // EXPERIMENT: OEM app lists only ANC / assistant / game / switch here.
+                    // The protocol's fn byte is shared by every gesture, so try media too.
+                    'play-pause',
+                    'skip-forward',
+                    'skip-back',
                     'noise-control',
                     'voice-assistant',
                     'game-mode',
