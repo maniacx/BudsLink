@@ -1,5 +1,4 @@
 'use strict';
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
@@ -157,7 +156,7 @@ export const MontblancBudsDevice = GObject.registerClass({
 
     _watchBattery() {
         try {
-            this._battery = bluezBatteryDeviceProxy(this._devicePath);
+            this._battery = getBluezBatteryDeviceProxy(this._devicePath);
             this._batteryId = this._battery.connect('g-properties-changed',
                 () => this._updateBattery());
             this._updateBattery();
