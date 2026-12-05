@@ -2,6 +2,7 @@
 <gresources>
     <gresource prefix="/io/github/maniacx/BudsLink/js">
         <file>app.js</file>
+        <file>lib/bluezBatteryDeviceProxy.js</file>
         <file>lib/bluezDeviceProxy.js</file>
         <file>lib/bluetoothClient.js</file>
         <file>lib/confirueWindowlauncher.js</file>
