@@ -1,34 +1,21 @@
 'use strict';
 import Adw from 'gi://Adw';
 import GObject from 'gi://GObject';
-import {gettext as _} from 'gettext';
 
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 
 export const ConfigureWindow = GObject.registerClass({
     GTypeName: 'BudsLink_GfpsConfigureWindow',
 }, class ConfigureWindow extends Adw.Window {
-    constructor(settings, mac, devicePath, parentWindow, modal = false) {
+    constructor(devInfo, hasMultipleBatteries) {
         super({
             default_width: 650,
             default_height: 650,
             width_request: 320,
             height_request: 100,
-            modal,
-            transient_for: parentWindow ?? null,
         });
 
-        this._settings = settings;
-        this._devicePath = devicePath;
-
-        const pathsString = this._settings.get_strv('gfps-list').map(JSON.parse);
-        this._settingsItems = pathsString.find(info => info.path === devicePath);
-
-        if (!this._settingsItems)
-            return;
-
-        this.title = this._settingsItems.alias;
-        this._hasMultipleBatteries = this._settingsItems['multiple-batt'];
+        this.title = devInfo.getValue('alias');
 
         const toolViewBar = new Adw.ToolbarView();
         const headerBar = new Adw.HeaderBar();
@@ -39,52 +26,23 @@ export const ConfigureWindow = GObject.registerClass({
         this.set_content(toolViewBar);
 
         const iconSelector = new IconSelectorWidget({
-            hasMultiple: this._hasMultipleBatteries,
-            initialIcon: this._settingsItems['icon'],
-            hasCase: this._hasMultipleBatteries,
-            initialCaseIcon: this._hasMultipleBatteries ? this._settingsItems['case'] : '',
-            mac,
+            hasMultiple: hasMultipleBatteries,
+            initialIcon: devInfo.getValue('icon'),
+            hasCase: hasMultipleBatteries,
+            initialCaseIcon: hasMultipleBatteries ? devInfo.getValue('case') : '',
+            mac: devInfo.mac,
         });
 
         iconSelector.connect('notify::selected-icon', () => {
-            this._updateGsettings('icon', iconSelector.selected_icon);
+            devInfo.updateDevice('icon', iconSelector.selected_icon);
         });
 
-        if (this._hasMultipleBatteries) {
+        if (hasMultipleBatteries) {
             iconSelector.connect('notify::selected-case-icon', () => {
-                this._updateGsettings('case', iconSelector.selected_case_icon);
+                devInfo.updateDevice('case', iconSelector.selected_case_icon);
             });
         }
 
         this._page.add(iconSelector);
-
-        const settingSignalId = this._settings.connect('changed::gfps-list', () => {
-            const updatedList = this._settings.get_strv('gfps-list').map(JSON.parse);
-            this._settingsItems = updatedList.find(info => info.path === devicePath);
-            if (!this._settingsItems)
-                return;
-
-            this.title = this._settingsItems.alias;
-        });
-
-        this.connect('close-request', () => {
-            if (settingSignalId && this._settings)
-                this._settings.disconnect(settingSignalId);
-
-            this._settings = null;
-            return false;
-        });
-    }
-
-    _updateGsettings(key, value) {
-        const pairedDevice = this._settings.get_strv('gfps-list');
-        const existingPathIndex =
-            pairedDevice.findIndex(item => JSON.parse(item).path === this._devicePath);
-        if (existingPathIndex !== -1) {
-            const existingItem = JSON.parse(pairedDevice[existingPathIndex]);
-            existingItem[key] = value;
-            pairedDevice[existingPathIndex] = JSON.stringify(existingItem);
-            this._settings.set_strv('gfps-list', pairedDevice);
-        }
     }
 });

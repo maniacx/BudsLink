@@ -1,14 +1,16 @@
 'use strict';
 
-import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
 import {createLogger, getDeviceIdentifier} from '../logger.js';
-import {buds2to1BatteryLevel, validateProperties, launchConfigureWindow} from '../deviceUtils.js';
+import {DeviceInfo} from '../../deviceInfo.js';
+import {buds2to1BatteryLevel} from '../deviceUtils.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {GfpsSocket} from './gfpsSocket.js';
 import {DeviceTypeGfps, GfpsUUID, ANCMode} from './gfpsConfig.js';
+
+import {ConfigureWindow} from '../../../preferences/devices/gfps/configureWindow.js';
 
 export {DeviceTypeGfps};
 
@@ -57,107 +59,54 @@ export const GfpsDevice = GObject.registerClass({
 
     updateInitDevice(battType) {
         this._hasMultipleBatteries = battType !== 1;
-        this._commonIcon = this._hasMultipleBatteries ? 'earbuds' : 'headphone1';
         this._config.battery1ShowOnDisconnect = true;
         this._config.battery2ShowOnDisconnect = this._hasMultipleBatteries;
         this._config.showSettingsButton = true;
-        if (this._hasMultipleBatteries)
-            this._caseIcon = 'case-normal';
-
-        this._createDefaultSettings();
-
-        const devicesList = this._settings.get_strv('gfps-list').map(JSON.parse);
-
-        if (devicesList.length === 0 ||
-                !devicesList.some(device => device.path === this._devicePath)) {
-            this._addPropsToSettings(devicesList);
-        } else {
-            validateProperties(this._settings, 'gfps-list', devicesList,
-                this._defaultsDeviceSettings, this._devicePath);
-        }
-
-        this._updateInitialValues();
-        this._monitorGfpsListGsettings(true);
+        this._initializeDeviceInfo();
         this._updateIcons();
         this._addToggle1Button();
         this._startConfiguration();
     }
 
-    _createDefaultSettings() {
-        this._defaultsDeviceSettings = {
-            path: this._devicePath,
-            alias: this._alias,
-            icon: this._commonIcon,
-            'multiple-batt': this._hasMultipleBatteries,
-
-            ...this._hasMultipleBatteries && {
-                'case': this._caseIcon,
+    _initializeDeviceInfo() {
+        const features = [
+            {key: 'alias', default: this._alias, persist: true},
+            {
+                key: 'icon', default: this._hasMultipleBatteries ? 'earbuds' : 'headphone1',
+                persist: true,
             },
+        ];
+
+        if (this._hasMultipleBatteries)
+            features.push({key: 'case', default: 'case-normal', persist: true});
+
+        this._devInfo = new DeviceInfo({
+            settings: this._settings,
+            settingsKey: 'gfps-list',
+            devicePath: this._devicePath,
+            features,
+        });
+
+        const featureCallbacks = {
+            'icon': () => this._updateIcons(),
+            'case': () => this._updateIcons(),
         };
-    }
 
-    _addPropsToSettings(devicesList) {
-        devicesList.push(this._defaultsDeviceSettings);
-        this._settings.set_strv('gfps-list', devicesList.map(JSON.stringify));
-    }
-
-    _updateInitialValues() {
-        const devicesList = this._settings.get_strv('gfps-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-        this._commonIcon = this._settingsItems['icon'];
-        this._caseIcon = this._settingsItems['case'];
-    }
-
-    _updateGsettingsProps() {
-        const devicesList = this._settings.get_strv('gfps-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        const icon = this._settingsItems['icon'];
-        if (this._commonIcon !== icon) {
-            this._commonIcon = icon;
-            this._updateIcons();
-        }
-
-        if (this._hasMultipleBatteries) {
-            const caseIcon = this._settingsItems['case'];
-            if (this._caseIcon !== caseIcon) {
-                this._caseIcon = caseIcon;
-                this._updateIcons();
-            }
-        }
-    }
-
-    _monitorGfpsListGsettings(monitor) {
-        if (monitor) {
-            if (this._settingsHandlerId)
-                this._settings?.disconnect(this._settingsHandlerId);
-
-            this._settingsHandlerId = this._settings?.connect('changed::gfps-list', () =>
-                this._updateGsettingsProps());
-        } else {
-            if (this._settingsHandlerId)
-                this._settings?.disconnect(this._settingsHandlerId);
-            this._settingsHandlerId = null;
-        }
+        this._devInfoSignalId = this._devInfo.connect('update-device', (info, feature) => {
+            featureCallbacks[feature]?.();
+        });
     }
 
     _updateIcons() {
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
+        const commonIcon = this._devInfo.getValue('icon');
+        this._config.commonIcon = commonIcon;
+        this._config.albumArtIcon = commonIcon;
         if (this._hasMultipleBatteries) {
-            this._config.battery1Icon = `${this._commonIcon}-left`;
-            this._config.battery2Icon = `${this._commonIcon}-right`;
-            this._config.battery3Icon = this._caseIcon;
+            this._config.battery1Icon = `${commonIcon}-left`;
+            this._config.battery2Icon = `${commonIcon}-right`;
+            this._config.battery3Icon = this._devInfo.getValue('case');
         } else {
-            this._config.battery1Icon = this._commonIcon;
+            this._config.battery1Icon = commonIcon;
         }
 
         this.dataHandler?.setConfig(this._config);
@@ -281,21 +230,34 @@ export const GfpsDevice = GObject.registerClass({
     }
 
     _settingsButtonClicked() {
-        this._configureWindowLauncherCancellable = new Gio.Cancellable();
-        launchConfigureWindow(this._devicePath, DeviceTypeGfps, this._extPath,
-            this._configureWindowLauncherCancellable);
-        this._configureWindowLauncherCancellable = null;
+        if (this._configureWindow) {
+            this._configureWindow.present();
+        } else {
+            this._configureWindow = new ConfigureWindow(this._devInfo, this._hasMultipleBatteries);
+            this._configureWindow.connect('close-request', () => {
+                this._configureWindow = null;
+            });
+            this._configureWindow.present();
+        }
     }
 
     destroy() {
+        this._configureWindow?.close();
+        this._configureWindow = null;
+
         this._gfpsSocket?.destroy();
         this._gfpsSocket = null;
+
+        if (this._devInfoSignalId)
+            this._devInfo?.disconnect(this._devInfoSignalId);
+        this._devInfoSignalId = null;
+        this._devInfo = null;
 
         if (this._dataHandlerId)
             this.dataHandler?.disconnect(this._dataHandlerId);
         this._dataHandlerId = null;
         this.dataHandler = null;
-        this._monitorGfpsListGsettings(false);
+
         this._settings = null;
     }
 });
