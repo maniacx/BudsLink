@@ -13,25 +13,18 @@ import {
 export const ConfigureWindow = GObject.registerClass({
     GTypeName: 'BudsLink_GoogleBudsConfigureWindow',
 }, class ConfigureWindow extends Adw.Window {
-    constructor(settings, mac, devicePath, parentWindow, modal = false) {
+    constructor(devInfo) {
         super({
             default_width: 650,
             default_height: 650,
             width_request: 320,
             height_request: 100,
-            modal,
-            transient_for: parentWindow ?? null,
         });
+        log(`devInfo = ${devInfo}`);
 
-        this._settings = settings;
-        this._devicePath = devicePath;
+        this._devInfo = devInfo;
 
-        const pathsString = this._settings.get_strv('google-buds-list').map(JSON.parse);
-        this._settingsItems = pathsString.find(info => info.path === devicePath);
-        if (!this._settingsItems)
-            return;
-
-        this.title = this._settingsItems.alias;
+        this.title = this._devInfo.getValue('alias');
 
         const toolViewBar = new Adw.ToolbarView();
         const headerBar = new Adw.HeaderBar();
@@ -43,19 +36,19 @@ export const ConfigureWindow = GObject.registerClass({
 
         const iconSelector = new IconSelectorWidget({
             hasMultiple: true,
-            initialIcon: this._settingsItems['icon'] || 'earbuds',
+            initialIcon: this._devInfo.getValue('icon'),
             hasCase: true,
-            initialCaseIcon: this._settingsItems['case'] || 'case-oval',
-            mac,
-            fw: this._settingsItems['fw-version'] || '',
+            initialCaseIcon: this._devInfo.getValue('case'),
+            mac: this._devInfo.mac,
+            fw: this._devInfo.getValue('fw-version'),
         });
 
         iconSelector.connect('notify::selected-icon', () => {
-            this._updateGsettings('icon', iconSelector.selected_icon);
+            this._devInfo.updateDevice('icon', iconSelector.selected_icon);
         });
 
         iconSelector.connect('notify::selected-case-icon', () => {
-            this._updateGsettings('case', iconSelector.selected_case_icon);
+            this._devInfo.updateDevice('case', iconSelector.selected_case_icon);
         });
 
         page.add(iconSelector);
@@ -66,9 +59,9 @@ export const ConfigureWindow = GObject.registerClass({
         this._volumeEqSwitch = new Adw.SwitchRow({
             title: _('Volume EQ'),
         });
-        this._volumeEqSwitch.active = this._settingsItems['volume-eq'];
+        this._volumeEqSwitch.active = this._devInfo.getValue('volume-eq');
         this._volumeEqSwitch.connect('notify::active', () => {
-            this._updateGsettings('volume-eq', this._volumeEqSwitch.active);
+            this._devInfo.updateDevice('volume-eq', this._volumeEqSwitch.active);
         });
         eqGroup.add(this._volumeEqSwitch);
 
@@ -92,7 +85,7 @@ export const ConfigureWindow = GObject.registerClass({
             EqPreset.LAST_SAVED,
             EqPreset.CUSTOM,
         ];
-        const initialPreset = this._settingsItems['eq-preset'] ??
+        const initialPreset = this._devInfo.getValue('eq-preset') ??
             this._eqPresetForCurrentEq();
 
         this._eqPresetDropdown = new DropDownRowWidget({
@@ -107,15 +100,15 @@ export const ConfigureWindow = GObject.registerClass({
 
         this._eqPresetDropdown.connect('notify::selected-item', () => {
             const preset = this._eqPresetDropdown.selected_item;
-            this._updateGsettings('eq-preset', preset);
+            this._devInfo.updateDevice('eq-preset', preset);
 
             if (preset === EqPreset.CUSTOM)
                 return;
 
             const bands = preset === EqPreset.LAST_SAVED
-                ? this._settingsItems['eq-last-saved'] : EqPresetBands[preset];
+                ? this._devInfo.getValue('eq-last-saved') : EqPresetBands[preset];
             this._eq?.setValues(bands);
-            this._updateGsettings('eq-custom', bands);
+            this._devInfo.updateDevice('eq-custom', bands);
         });
 
         eqGroup.add(this._eqPresetDropdown);
@@ -130,7 +123,7 @@ export const ConfigureWindow = GObject.registerClass({
 
         this._eq = new EqualizerWidget({
             freqs: eqFreqs,
-            initialValues: this._settingsItems['eq-custom'],
+            initialValues: this._devInfo.getValue('eq-custom'),
             range: 6,
             topBarTitle: _('Band'),
             bottomBarTitle: _('Gain (dB)'),
@@ -138,57 +131,52 @@ export const ConfigureWindow = GObject.registerClass({
 
         this._eq.connect('eq-changed', (_widget, values) => {
             this._eqPresetDropdown.selected_item = EqPreset.CUSTOM;
-            this._updateGsettings('eq-preset', EqPreset.CUSTOM);
-            this._updateGsettings('eq-custom', values);
+            this._devInfo.updateDevice('eq-preset', EqPreset.CUSTOM);
+            this._devInfo.updateDevice('eq-custom', values);
         });
 
         this._eqPresetDropdown.connect('button-clicked', () => this._eq.present(this));
 
-        const settingSignalId = this._settings.connect('changed::google-buds-list', () => {
-            const updatedList = this._settings.get_strv('google-buds-list').map(JSON.parse);
-            this._settingsItems = updatedList.find(info => info.path === devicePath);
-            if (!this._settingsItems)
-                return;
+        this._devInfoSignalId = this._devInfo.connect('update-ui', (info, feature) => {
+            const value = info.getValue(feature);
 
-            this.title = this._settingsItems.alias;
-            this._volumeEqSwitch.active = this._settingsItems['volume-eq'];
-            this._eqPresetDropdown.selected_item = this._settingsItems['eq-preset'] ??
-                this._eqPresetForCurrentEq();
-            this._eq.setValues(this._settingsItems['eq-custom']);
+            switch (feature) {
+                case 'alias':
+                    this.title = value;
+                    break;
+
+                case 'volume-eq':
+                    if (this._volumeEqSwitch)
+                        this._volumeEqSwitch.active = value;
+                    break;
+
+                case 'eq-preset':
+                    if (this._eqPresetDropdown)
+                        this._eqPresetDropdown.selected_item = value;
+                    break;
+
+                case 'eq-custom':
+                    if (this._eq)
+                        this._eq.setValues(value);
+                    break;
+            }
         });
 
         this.connect('close-request', () => {
             this._eq?.destroy();
             this._eq = null;
 
-            if (settingSignalId && this._settings)
-                this._settings.disconnect(settingSignalId);
-
-            this._settings = null;
-
             return false;
         });
     }
 
-    _updateGsettings(key, value) {
-        const pairedDevice = this._settings.get_strv('google-buds-list');
-        const existingPathIndex =
-                pairedDevice.findIndex(item => JSON.parse(item).path === this._devicePath);
-        if (existingPathIndex !== -1) {
-            const existingItem = JSON.parse(pairedDevice[existingPathIndex]);
-            existingItem[key] = value;
-            pairedDevice[existingPathIndex] = JSON.stringify(existingItem);
-            this._settings.set_strv('google-buds-list', pairedDevice);
-        }
-    }
-
     _eqPresetForCurrentEq() {
-        const staticPreset = eqPresetForBands(this._settingsItems['eq-custom']);
+        const staticPreset = eqPresetForBands(this._devInfo.getValue('eq-custom'));
         if (staticPreset !== EqPreset.CUSTOM)
             return staticPreset;
 
-        if (JSON.stringify(this._settingsItems['eq-custom']) ===
-                JSON.stringify(this._settingsItems['eq-last-saved']))
+        if (JSON.stringify(this._devInfo.getValue('eq-custom')) ===
+                JSON.stringify(this._devInfo.getValue('eq-last-saved')))
             return EqPreset.LAST_SAVED;
 
 

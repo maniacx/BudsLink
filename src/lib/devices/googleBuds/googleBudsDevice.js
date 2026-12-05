@@ -1,17 +1,17 @@
 'use strict';
-import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
 import {createLogger, getDeviceIdentifier} from '../logger.js';
-import {
-    buds2to1BatteryLevel, launchConfigureWindow, validateProperties
-} from '../deviceUtils.js';
+import {DeviceInfo} from '../../deviceInfo.js';
+import {buds2to1BatteryLevel} from '../deviceUtils.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {GoogleBudsSocket} from './googleBudsSocket.js';
 import {
     AncState, DeviceTypeGoogleBuds, EqPreset, MaestroUUID, eqPresetForBands
 } from './googleBudsConfig.js';
+
+import {ConfigureWindow} from '../../../preferences/devices/googleBuds/configureWindow.js';
 
 export {DeviceTypeGoogleBuds};
 
@@ -33,7 +33,6 @@ export const GoogleBudsDevice = GObject.registerClass({
         this._alias = alias;
         this._extPath = extPath;
         this.updateDeviceMapCb = updateDeviceMapCb;
-        this._ignoreGsettingsChange = false;
 
         this._battInfoRecieved = false;
         this._config = createConfig();
@@ -56,19 +55,12 @@ export const GoogleBudsDevice = GObject.registerClass({
         this._commonIcon = 'earbuds';
         this._caseIcon = 'case-oval';
 
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
-        this._config.battery1Icon = `${this._commonIcon}-left`;
-        this._config.battery2Icon = `${this._commonIcon}-right`;
-        this._config.battery3Icon = this._caseIcon;
         this._config.battery1ShowOnDisconnect = true;
         this._config.battery2ShowOnDisconnect = true;
         this._config.showSettingsButton = true;
+        this._initializeDeviceInfo();
         this._updateAncConfig();
-        this._createDefaultSettings();
-        this._ensureSettings();
-        this._updateInitialValues();
-        this._monitorGoogleBudsListGsettings();
+        this._updateIcons();
 
         const profile = {type: DeviceTypeGoogleBuds, uuid: MaestroUUID};
 
@@ -80,112 +72,56 @@ export const GoogleBudsDevice = GObject.registerClass({
         );
     }
 
-    _createDefaultSettings() {
-        this._defaultsDeviceSettings = {
-            path: this._devicePath,
-            name: 'Pixel Buds',
-            alias: this._alias,
-            icon: this._commonIcon,
-            'fw-version': '',
-            'volume-eq': false,
-            'eq-preset': EqPreset.CUSTOM,
-            'eq-custom': [0, 0, 0, 0, 0],
-            'eq-last-saved': [0, 0, 0, 0, 0],
+    _initializeDeviceInfo() {
+        const features = [
+            {key: 'alias', default: this._alias, persist: true},
+            {key: 'name', default: 'Pixel Buds', persist: true},
+            {key: 'icon', default: 'earbuds', persist: true},
+            {key: 'case', default: 'case-oval', persist: true},
+            {key: 'fw-version', default: this._fwVersion, persist: true},
+            {key: 'volume-eq', default: false, persist: true},
+            {key: 'eq-preset', default: EqPreset.CUSTOM, persist: true},
+            {key: 'eq-custom', default: [0, 0, 0, 0, 0], persist: true},
+            {key: 'eq-last-saved', default: [0, 0, 0, 0, 0], persist: true},
+        ];
+
+        this._devInfo = new DeviceInfo({
+            settings: this._settings,
+            settingsKey: 'google-buds-list',
+            devicePath: this._devicePath,
+            features,
+        });
+
+        if (this._alias)
+            this._devInfo.updateUI('alias', this._alias);
+
+        if (this._fwVersion)
+            this._devInfo.updateUI('fw-version', this._fwVersion);
+
+        this._eqPreset = this._devInfo.getValue('eq-preset');
+        this._eqCustom = this._devInfo.getValue('eq-custom');
+        this._eqLastSaved = this._devInfo.getValue('eq-last-saved');
+
+        const featureCallbacks = {
+            'icon': () => this._updateIcons(),
+            'case': () => this._updateIcons(),
+            'volume-eq': () => this._setVolumeEqEnable(),
+            'eq-custom': () => this._setEq(),
         };
-    }
 
-    _ensureSettings() {
-        const devicesList = this._settings.get_strv('google-buds-list').map(JSON.parse);
-
-        if (devicesList.length === 0 ||
-                !devicesList.some(device => device.path === this._devicePath)) {
-            devicesList.push(this._defaultsDeviceSettings);
-            this._settings.set_strv('google-buds-list', devicesList.map(JSON.stringify));
-            return;
-        }
-
-        validateProperties(this._settings, 'google-buds-list', devicesList,
-            this._defaultsDeviceSettings, this._devicePath);
-    }
-
-    _updateInitialValues() {
-        const devicesList = this._settings.get_strv('google-buds-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-        this._commonIcon = this._settingsItems.icon;
-        this._volumeEq = this._settingsItems['volume-eq'];
-        this._eqPreset = this._settingsItems['eq-preset'];
-        this._eqCustom = this._settingsItems['eq-custom'];
-        this._eqLastSaved = this._settingsItems['eq-last-saved'];
-        this._updateIcons();
-    }
-
-    _updateIcons() {
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
-        this._config.battery1Icon = `${this._commonIcon}-left`;
-        this._config.battery2Icon = `${this._commonIcon}-right`;
-        this._config.battery3Icon = this._caseIcon;
-        this.dataHandler?.setConfig(this._config);
-    }
-
-    _monitorGoogleBudsListGsettings() {
-        this._settingsHandlerId = this._settings?.connect('changed::google-buds-list', () => {
-            if (this._ignoreGsettingsChange)
-                return;
-
-            this._updateGsettingsProps();
+        this._devInfoSignalId = this._devInfo.connect('update-device', (info, feature) => {
+            featureCallbacks[feature]?.();
         });
     }
 
-    _updateGsettingsProps() {
-        const devicesList = this._settings.get_strv('google-buds-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        const icon = this._settingsItems.icon;
-        if (this._commonIcon !== icon) {
-            this._commonIcon = icon;
-            this._updateIcons();
-        }
-
-        const volumeEq = this._settingsItems['volume-eq'];
-        if (this._volumeEq !== volumeEq) {
-            this._volumeEq = volumeEq;
-            this._googleBudsSocket?.setVolumeEqEnable(volumeEq);
-        }
-
-        this._eqPreset = this._settingsItems['eq-preset'];
-        this._eqLastSaved = this._settingsItems['eq-last-saved'];
-
-        const eqCustom = this._settingsItems['eq-custom'];
-        if (JSON.stringify(this._eqCustom) !== JSON.stringify(eqCustom)) {
-            this._eqCustom = eqCustom;
-            this._googleBudsSocket?.setEq(eqCustom);
-        }
-    }
-
-    _updateGsettings() {
-        if (!this._settingsItems)
-            return;
-
-        this._ignoreGsettingsChange = true;
-
-        const currentList = this._settings.get_strv('google-buds-list').map(JSON.parse);
-        const index = currentList.findIndex(d => d.path === this._devicePath);
-
-        if (index !== -1) {
-            currentList[index] = this._settingsItems;
-            this._settings.set_strv('google-buds-list', currentList.map(JSON.stringify));
-        }
-
-        this._ignoreGsettingsChange = false;
+    _updateIcons() {
+        const commonIcon = this._devInfo.getValue('icon');
+        this._config.commonIcon = commonIcon;
+        this._config.albumArtIcon = commonIcon;
+        this._config.battery1Icon = `${commonIcon}-left`;
+        this._config.battery2Icon = `${commonIcon}-right`;
+        this._config.battery3Icon = this._devInfo.getValue('case');
+        this.dataHandler?.setConfig(this._config);
     }
 
     _updateAncConfig(enabledModes = {off: true, aware: true, active: true, adaptive: false}) {
@@ -285,11 +221,9 @@ export const GoogleBudsDevice = GObject.registerClass({
     updateFirmwareInfo(fwVersions) {
         const arr = fwVersions ?? [];
 
-        if (arr.length === 0) {
-            this._settingsItems['fw-version'] = '';
-            this._updateGsettings();
+        if (arr.length === 0)
             return;
-        }
+
 
         let best = arr[0];
         let bestCount = 0;
@@ -305,8 +239,8 @@ export const GoogleBudsDevice = GObject.registerClass({
 
         const allSame = arr.every(v => v === arr[0]);
 
-        this._settingsItems['fw-version'] = best;
-        this._updateGsettings();
+        this._fwVersion = best;
+        this._devInfo?.updateUI('fw-version', best);
 
         if (allSame)
             this._log.info(`Firmware: ${best}`);
@@ -335,15 +269,12 @@ export const GoogleBudsDevice = GObject.registerClass({
     }
 
     updateVolumeEqEnable(enabled) {
-        if (this._volumeEq === enabled)
-            return;
+        this._devInfo?.updateUI('volume-eq', enabled);
+    }
 
-        this._volumeEq = enabled;
-
-        if (this._settingsItems) {
-            this._settingsItems['volume-eq'] = enabled;
-            this._updateGsettings();
-        }
+    _setVolumeEqEnable() {
+        const enabled = this._devInfo.getValue('volume-eq');
+        this._googleBudsSocket?.setVolumeEqEnable(enabled);
     }
 
     updateEq(eqBands) {
@@ -356,11 +287,8 @@ export const GoogleBudsDevice = GObject.registerClass({
         this._eqPreset = preset;
         this._eqCustom = roundedBands;
 
-        if (this._settingsItems) {
-            this._settingsItems['eq-preset'] = preset;
-            this._settingsItems['eq-custom'] = roundedBands;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('eq-preset', preset);
+        this._devInfo?.updateUI('eq-custom', roundedBands);
     }
 
     updateLastSavedEq(eqBands) {
@@ -376,11 +304,8 @@ export const GoogleBudsDevice = GObject.registerClass({
 
         this._eqPreset = preset;
 
-        if (this._settingsItems) {
-            this._settingsItems['eq-last-saved'] = roundedBands;
-            this._settingsItems['eq-preset'] = preset;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('eq-last-saved', roundedBands);
+        this._devInfo?.updateUI('eq-preset', preset);
     }
 
     _eqPresetForBands(eqBands) {
@@ -394,6 +319,11 @@ export const GoogleBudsDevice = GObject.registerClass({
         return EqPreset.CUSTOM;
     }
 
+    _setEq() {
+        const eqCustom = this._devInfo.getValue('eq-custom');
+        this._googleBudsSocket?.setEq(eqCustom);
+    }
+
     _toggle1ButtonClicked(index) {
         const ancState = this._toggle1ButtonToAncState?.[index];
         if (!ancState)
@@ -405,25 +335,34 @@ export const GoogleBudsDevice = GObject.registerClass({
     }
 
     _settingsButtonClicked() {
-        this._configureWindowLauncherCancellable = new Gio.Cancellable();
-        launchConfigureWindow(this._devicePath, DeviceTypeGoogleBuds, this._extPath,
-            this._configureWindowLauncherCancellable);
-        this._configureWindowLauncherCancellable = null;
+        if (this._configureWindow) {
+            this._configureWindow.present();
+        } else {
+            this._configureWindow = new ConfigureWindow(this._devInfo);
+            this._configureWindow.connect('close-request', () => {
+                this._configureWindow = null;
+            });
+            this._configureWindow.present();
+        }
     }
 
     destroy() {
-        this._configureWindowLauncherCancellable?.cancel();
-        this._configureWindowLauncherCancellable = null;
+        this._configureWindow?.close();
+        this._configureWindow = null;
 
-        if (this._dataHandlerId && this.dataHandler)
-            this.dataHandler.disconnect(this._dataHandlerId);
-        this._dataHandlerId = null;
-        if (this._settingsHandlerId)
-            this._settings?.disconnect(this._settingsHandlerId);
-        this._settingsHandlerId = null;
         this._googleBudsSocket?.destroy();
         this._googleBudsSocket = null;
+
+        if (this._devInfoSignalId)
+            this._devInfo?.disconnect(this._devInfoSignalId);
+        this._devInfoSignalId = null;
+        this._devInfo = null;
+
+        if (this._dataHandlerId)
+            this.dataHandler?.disconnect(this._dataHandlerId);
+        this._dataHandlerId = null;
         this.dataHandler = null;
+
         this._settings = null;
     }
 });
