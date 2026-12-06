@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: BudsLink\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-20 13:13-0600\n"
-"PO-Revision-Date: 2026-09-23 20:48+0000\n"
+"PO-Revision-Date: 2026-12-01 04:51+0000\n"
 "Last-Translator: Pavel Borecki <pavel.borecki@gmail.com>\n"
 "Language-Team: italian\n"
 "Language: it\n"
@@ -52,7 +52,7 @@ msgstr "Modalità gioco"
 #: src/preferences/devices/opoBuds/configureWindow.js:920
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:181
 msgid "Reduces latency and enhances in-game audio"
-msgstr ""
+msgstr "Riduce la latenza e migliora l'audio in gioco"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:80
 #: src/preferences/devices/nothingBuds/configureWindow.js:409
@@ -3174,15 +3174,3 @@ msgstr "Configura"
 #: src/lib/widgets/deviceRow.js:110
 msgid "Battery Level"
 msgstr "Livello batteria"
-
-#~ msgid "Roller Gesture Control"
-#~ msgstr "Controllo gesture rotella"
-
-#~ msgid "Case Gesture Control"
-#~ msgstr "Controllo gesture custodia"
-
-#~ msgid "Slider Gesture Control"
-#~ msgstr "Controllo gesture scorrimento"
-
-#~ msgid "Select the icon used for the indicator and quick menu"
-#~ msgstr "Seleziona l'icona utilizzata per l'indicatore e il menu rapido"
