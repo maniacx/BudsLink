@@ -43,7 +43,7 @@ msgstr "설정"
 #: src/preferences/devices/opoBuds/configureWindow.js:919
 #: src/preferences/devices/opoBuds/configureWindow.js:1173
 msgid "Game Mode"
-msgstr ""
+msgstr "게임 모드"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:69
 #: src/preferences/devices/soundcore/configureWindow.js:193
@@ -52,7 +52,7 @@ msgstr ""
 #: src/preferences/devices/opoBuds/configureWindow.js:920
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:181
 msgid "Reduces latency and enhances in-game audio"
-msgstr ""
+msgstr "지연 시간을 줄이고 게임 내 오디오를 향상합니다"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:80
 #: src/preferences/devices/nothingBuds/configureWindow.js:409
@@ -60,14 +60,14 @@ msgstr ""
 #: src/preferences/devices/opoBuds/configureWindow.js:935
 #: src/preferences/devices/boseBuds/configureWindow.js:374
 msgid "In-Ear Detection"
-msgstr ""
+msgstr "인이어 감지"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:81
 #: src/preferences/devices/nothingBuds/configureWindow.js:410
 #: src/preferences/devices/senhBuds/configureWindow.js:563
 #: src/preferences/devices/boseBuds/configureWindow.js:375
 msgid "Enable features based on wearing detection"
-msgstr ""
+msgstr "착용 감지에 따라 기능을 활성화합니다"
 
 #: src/preferences/devices/airpods/configureWindow.js:103
 #: src/preferences/devices/redmiBuds/configureWindow.js:222
@@ -114,7 +114,7 @@ msgstr "한쪽 이어버드 착용 시 재생, 양쪽 제거 시 일시정지"
 #: src/preferences/devices/senhBuds/configureWindow.js:643
 #: src/preferences/devices/boseBuds/configureWindow.js:442
 msgid "Choose Playback Behavior for In-Ear Detection"
-msgstr ""
+msgstr "인이어 감지 시 재생 동작 선택"
 
 #: src/preferences/devices/airpods/configureWindow.js:117
 #: src/preferences/devices/redmiBuds/configureWindow.js:233
@@ -130,11 +130,11 @@ msgstr "볼륨 레벨"
 
 #: src/preferences/devices/airpods/configureWindow.js:137
 msgid "Lower volume during conversation awareness"
-msgstr ""
+msgstr "대화 인식 중 볼륨 낮추기"
 
 #: src/preferences/devices/airpods/configureWindow.js:138
 msgid "Automatically lower the volume when conversation awareness is active"
-msgstr ""
+msgstr "대화 인식이 활성화되면 볼륨을 자동으로 낮춥니다"
 
 #: src/preferences/devices/airpods/configureWindow.js:156
 msgid "Conversation awareness volume limit"
@@ -162,8 +162,8 @@ msgid ""
 "disabled. Disabling listening modes also turns off Hearing Aid features and "
 "reduces power usage."
 msgstr ""
-"노이즈 캔슬링, 투명도, 적응형 모드를 완전히 비활성화할 수 있습니다. 청취 "
-"모드를 끄면 보청기 기능도 꺼지고 전력 사용량이 줄어듭니다."
+"노이즈 캔슬링, 투명도, 적응형 모드를 완전히 비활성화할 수 있습니다. 청취 모드"
+"를 끄면 보청기 기능도 꺼지고 전력 사용량이 줄어듭니다."
 
 #: src/preferences/devices/airpods/configureWindow.js:219
 #: src/preferences/devices/soundcore/configureWindow.js:162
@@ -275,7 +275,7 @@ msgstr "길게 누르면 다음 사이를 순환합니다"
 
 #: src/preferences/devices/airpods/configureWindow.js:252
 msgid "Settings don’t reflect current state"
-msgstr ""
+msgstr "설정이 현재 상태를 반영하지 않습니다"
 
 #: src/preferences/devices/airpods/configureWindow.js:254
 #: src/preferences/devices/soundcore/configureWindow.js:662
@@ -298,7 +298,7 @@ msgstr "톤 볼륨"
 
 #: src/preferences/devices/airpods/configureWindow.js:284
 msgid "Adjust the volume of audio cues"
-msgstr ""
+msgstr "안내음 볼륨을 조절합니다"
 
 #: src/preferences/devices/airpods/configureWindow.js:286
 msgid "15%"
@@ -396,7 +396,7 @@ msgstr "동작이 실행되기까지 길게 누르는 시간을 설정합니다"
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:77
 #: src/preferences/devices/boseBuds/configureWindow.js:267
 msgid "Sound Settings"
-msgstr ""
+msgstr "사운드 설정"
 
 #: src/preferences/devices/soundcore/configureWindow.js:94
 #: src/preferences/devices/nothingBuds/configureWindow.js:580
@@ -409,7 +409,7 @@ msgstr "제스처 조작"
 
 #: src/preferences/devices/soundcore/configureWindow.js:96
 msgid "Device"
-msgstr ""
+msgstr "기기"
 
 #: src/preferences/devices/soundcore/configureWindow.js:158
 #: src/preferences/devices/galaxyBuds/configureWindow.js:466
@@ -421,7 +421,7 @@ msgstr "주변음"
 #: src/preferences/devices/soundcore/configureWindow.js:375
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:85
 msgid "Mode"
-msgstr ""
+msgstr "모드"
 
 #: src/preferences/devices/soundcore/configureWindow.js:166
 #: src/preferences/devices/nothingBuds/configureWindow.js:791
@@ -436,11 +436,11 @@ msgstr "수동"
 #: src/preferences/devices/soundcore/configureWindow.js:167
 #: src/preferences/devices/soundcore/configureWindow.js:172
 msgid "Transportation"
-msgstr ""
+msgstr "교통수단"
 
 #: src/preferences/devices/soundcore/configureWindow.js:169
 msgid "Environment Detection"
-msgstr ""
+msgstr "환경 감지"
 
 #: src/preferences/devices/soundcore/configureWindow.js:171
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:121
@@ -453,63 +453,63 @@ msgstr "노이즈 캔슬링 레벨"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Plane"
-msgstr ""
+msgstr "비행기"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Train"
-msgstr ""
+msgstr "기차"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Bus"
-msgstr ""
+msgstr "버스"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Car"
-msgstr ""
+msgstr "자동차"
 
 #: src/preferences/devices/soundcore/configureWindow.js:177
 msgid "Transparency Type"
-msgstr ""
+msgstr "투명도 유형"
 
 #: src/preferences/devices/soundcore/configureWindow.js:178
 msgid "Fully Transparent"
-msgstr ""
+msgstr "완전 투명"
 
 #: src/preferences/devices/soundcore/configureWindow.js:178
 msgid "Vocal Mode"
-msgstr ""
+msgstr "보컬 모드"
 
 #: src/preferences/devices/soundcore/configureWindow.js:181
 #: src/lib/devices/opoBuds/opoBudsDevice.js:631
 #: src/lib/devices/opoBuds/opoBudsDevice.js:641
 msgid "Wind Noise Reduction"
-msgstr ""
+msgstr "바람 소리 감소"
 
 #: src/preferences/devices/soundcore/configureWindow.js:184
 #: src/preferences/devices/opoBuds/configureWindow.js:712
 #: src/lib/devices/soundcore/soundcoreDevice.js:279
 msgid "Audio Effects"
-msgstr ""
+msgstr "오디오 효과"
 
 #: src/preferences/devices/soundcore/configureWindow.js:190
 msgid "Sound Leak Compensation"
-msgstr ""
+msgstr "소리 누출 보정"
 
 #: src/preferences/devices/soundcore/configureWindow.js:194
 msgid "Limit High Volume"
-msgstr ""
+msgstr "고음량 제한"
 
 #: src/preferences/devices/soundcore/configureWindow.js:196
 msgid "Volume Limit"
-msgstr ""
+msgstr "볼륨 제한"
 
 #: src/preferences/devices/soundcore/configureWindow.js:199
 msgid "Decibel Reading Refresh Rate"
-msgstr ""
+msgstr "데시벨 측정값 갱신 주기"
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 msgid "Real time"
-msgstr ""
+msgstr "실시간"
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 #: src/preferences/devices/galaxyBuds/configureWindow.js:249
@@ -518,22 +518,24 @@ msgstr "10초"
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 msgid "1 minute"
-msgstr ""
+msgstr "1분"
 
 #: src/preferences/devices/soundcore/configureWindow.js:246
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:178
 msgid "LDAC"
-msgstr ""
+msgstr "LDAC"
 
 #: src/preferences/devices/soundcore/configureWindow.js:247
 msgid ""
 "High resolution codec. Turns off connections to multiple devices and the "
 "earbuds reconnect when this changes"
 msgstr ""
+"고해상도 코덱입니다. 여러 기기 연결이 꺼지며, 변경 시 이어버드가 다시 연결됩"
+"니다"
 
 #: src/preferences/devices/soundcore/configureWindow.js:249
 msgid "Auto Play/Pause"
-msgstr ""
+msgstr "자동 재생/일시정지"
 
 #: src/preferences/devices/soundcore/configureWindow.js:250
 #: src/preferences/devices/sony/configureWindow.js:446
@@ -542,41 +544,41 @@ msgstr "탈착 시 일시정지"
 
 #: src/preferences/devices/soundcore/configureWindow.js:251
 msgid "Wearing Tone"
-msgstr ""
+msgstr "착용 알림음"
 
 #: src/preferences/devices/soundcore/configureWindow.js:253
 msgid "Touch Tone"
-msgstr ""
+msgstr "터치음"
 
 #: src/preferences/devices/soundcore/configureWindow.js:255
 msgid "Touch Lock"
-msgstr ""
+msgstr "터치 잠금"
 
 #: src/preferences/devices/soundcore/configureWindow.js:257
 msgid "Low Battery Prompt"
-msgstr ""
+msgstr "배터리 부족 알림"
 
 #: src/preferences/devices/soundcore/configureWindow.js:259
 #: src/preferences/devices/senhBuds/configureWindow.js:613
 #: src/preferences/devices/sony/configureWindow.js:460
 msgid "Automatic Power Off"
-msgstr ""
+msgstr "자동 전원 끄기"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 #: src/preferences/devices/senhBuds/configureWindow.js:602
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:206
 #: src/preferences/devices/boseBuds/configureWindow.js:567
 msgid "Never"
-msgstr ""
+msgstr "사용 안 함"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 msgid "After 10 minutes"
-msgstr ""
+msgstr "10분 후"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 #: src/preferences/devices/boseBuds/configureWindow.js:569
 msgid "After 20 minutes"
-msgstr ""
+msgstr "20분 후"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 #: src/preferences/devices/senhBuds/configureWindow.js:604
@@ -597,7 +599,7 @@ msgstr "1시간 후"
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:142
 #: src/preferences/devices/sony/configureWindow.js:268
 msgid "Frequency (Hz)"
-msgstr ""
+msgstr "주파수 (Hz)"
 
 #: src/preferences/devices/soundcore/configureWindow.js:367
 #: src/preferences/devices/redmiBuds/configureWindow.js:317
@@ -609,7 +611,7 @@ msgstr ""
 #: src/preferences/devices/sony/configureWindow.js:269
 #: src/preferences/devices/googleBuds/configureWindow.js:139
 msgid "Gain (dB)"
-msgstr ""
+msgstr "게인 (dB)"
 
 #: src/preferences/devices/soundcore/configureWindow.js:372
 #: src/preferences/devices/redmiBuds/configureWindow.js:336
@@ -632,11 +634,11 @@ msgstr "공간 음향"
 #: src/preferences/devices/boseBuds/configureWindow.js:306
 #: src/preferences/devices/sony/configureWindow.js:240
 msgid "Change the sound signature"
-msgstr ""
+msgstr "사운드 시그니처를 변경합니다"
 
 #: src/preferences/devices/soundcore/configureWindow.js:377
 msgid "HearID Sound"
-msgstr ""
+msgstr "HearID 사운드"
 
 #: src/preferences/devices/soundcore/configureWindow.js:377
 #: src/preferences/devices/soundcore/configureWindow.js:382
@@ -655,32 +657,32 @@ msgstr "사용자 정의 이퀄라이저"
 
 #: src/preferences/devices/soundcore/configureWindow.js:402
 msgid "Saved Equalizers"
-msgstr ""
+msgstr "저장된 이퀄라이저"
 
 #: src/preferences/devices/soundcore/configureWindow.js:403
 #: src/preferences/devices/soundcore/configureWindow.js:545
 msgid "Not saved"
-msgstr ""
+msgstr "저장되지 않음"
 
 #: src/preferences/devices/soundcore/configureWindow.js:419
 #: src/preferences/devices/soundcore/configureWindow.js:560
 msgid "Save Equalizer"
-msgstr ""
+msgstr "이퀄라이저 저장"
 
 #: src/preferences/devices/soundcore/configureWindow.js:422
 #: src/preferences/devices/soundcore/configureWindow.js:565
 msgid "Save"
-msgstr ""
+msgstr "저장"
 
 #: src/preferences/devices/soundcore/configureWindow.js:431
 msgid "Delete Saved Equalizer"
-msgstr ""
+msgstr "저장된 이퀄라이저 삭제"
 
 #: src/preferences/devices/soundcore/configureWindow.js:434
 #: src/preferences/devices/opoBuds/configureWindow.js:675
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:74
 msgid "Delete"
-msgstr ""
+msgstr "삭제"
 
 #: src/preferences/devices/soundcore/configureWindow.js:447
 #: src/preferences/devices/redmiBuds/configureWindow.js:289
@@ -699,28 +701,28 @@ msgstr "이퀄라이저 프리셋"
 #: src/preferences/devices/soundcore/configureWindow.js:461
 #: src/lib/devices/soundcore/soundcoreDevice.js:280
 msgid "HearID"
-msgstr ""
+msgstr "HearID"
 
 #: src/preferences/devices/soundcore/configureWindow.js:462
 msgid "Initial Curve"
-msgstr ""
+msgstr "초기 곡선"
 
 #: src/preferences/devices/soundcore/configureWindow.js:462
 msgid "Custom HearID"
-msgstr ""
+msgstr "사용자 정의 HearID"
 
 #: src/preferences/devices/soundcore/configureWindow.js:462
 #: src/preferences/devices/soundcore/configureWindow.js:485
 msgid "Favorite Music Genre"
-msgstr ""
+msgstr "선호하는 음악 장르"
 
 #: src/preferences/devices/soundcore/configureWindow.js:502
 msgid "Anker Signature"
-msgstr ""
+msgstr "Anker 시그니처"
 
 #: src/preferences/devices/soundcore/configureWindow.js:503
 msgid "Acoustic"
-msgstr ""
+msgstr "어쿠스틱"
 
 #: src/preferences/devices/soundcore/configureWindow.js:504
 #: src/preferences/devices/redmiBuds/configureWindow.js:260
@@ -737,7 +739,7 @@ msgstr "저음 부스트"
 #: src/preferences/devices/boseBuds/configureWindow.js:278
 #: src/preferences/devices/googleBuds/configureWindow.js:81
 msgid "Bass Reducer"
-msgstr ""
+msgstr "저음 감소"
 
 #: src/preferences/devices/soundcore/configureWindow.js:506
 #: src/preferences/devices/nothingBuds/configureWindow.js:259
@@ -752,13 +754,12 @@ msgstr "팟캐스트"
 
 #: src/preferences/devices/soundcore/configureWindow.js:508
 #: src/preferences/devices/senhBuds/configureWindow.js:261
-#, fuzzy
 msgid "Dance"
 msgstr "댄스"
 
 #: src/preferences/devices/soundcore/configureWindow.js:509
 msgid "Deep"
-msgstr ""
+msgstr "딥"
 
 #: src/preferences/devices/soundcore/configureWindow.js:510
 #: src/preferences/devices/nothingBuds/configureWindow.js:256
@@ -772,12 +773,12 @@ msgstr "일렉트로닉"
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:82
 #: src/preferences/devices/boseBuds/configureWindow.js:276
 msgid "Flat"
-msgstr ""
+msgstr "플랫"
 
 #: src/preferences/devices/soundcore/configureWindow.js:512
 #: src/preferences/devices/senhBuds/configureWindow.js:262
 msgid "Hip Hop"
-msgstr ""
+msgstr "힙합"
 
 #: src/preferences/devices/soundcore/configureWindow.js:513
 #: src/preferences/devices/senhBuds/configureWindow.js:265
@@ -786,15 +787,15 @@ msgstr "재즈"
 
 #: src/preferences/devices/soundcore/configureWindow.js:514
 msgid "Latin"
-msgstr ""
+msgstr "라틴"
 
 #: src/preferences/devices/soundcore/configureWindow.js:515
 msgid "Lounge"
-msgstr ""
+msgstr "라운지"
 
 #: src/preferences/devices/soundcore/configureWindow.js:516
 msgid "Piano"
-msgstr ""
+msgstr "피아노"
 
 #: src/preferences/devices/soundcore/configureWindow.js:517
 #: src/preferences/devices/nothingBuds/configureWindow.js:257
@@ -805,7 +806,7 @@ msgstr "팝"
 
 #: src/preferences/devices/soundcore/configureWindow.js:518
 msgid "R&B"
-msgstr ""
+msgstr "R&B"
 
 #: src/preferences/devices/soundcore/configureWindow.js:519
 #: src/preferences/devices/nothingBuds/configureWindow.js:255
@@ -817,11 +818,11 @@ msgstr "록"
 
 #: src/preferences/devices/soundcore/configureWindow.js:520
 msgid "Small Speaker(s)"
-msgstr ""
+msgstr "소형 스피커"
 
 #: src/preferences/devices/soundcore/configureWindow.js:521
 msgid "Spoken Word"
-msgstr ""
+msgstr "음성 콘텐츠"
 
 #: src/preferences/devices/soundcore/configureWindow.js:522
 #: src/preferences/devices/redmiBuds/configureWindow.js:261
@@ -835,16 +836,16 @@ msgstr "고음 부스트"
 #: src/preferences/devices/soundcore/configureWindow.js:523
 #: src/preferences/devices/boseBuds/configureWindow.js:280
 msgid "Treble Reducer"
-msgstr ""
+msgstr "고음 감소"
 
 #: src/preferences/devices/soundcore/configureWindow.js:554
 msgid "Name"
-msgstr ""
+msgstr "이름"
 
 #: src/preferences/devices/soundcore/configureWindow.js:561
 #: src/preferences/devices/opoBuds/configureWindow.js:588
 msgid "Enter a name for the new custom equalizer profile"
-msgstr ""
+msgstr "새 사용자 정의 이퀄라이저 프로필의 이름을 입력하세요"
 
 #: src/preferences/devices/soundcore/configureWindow.js:564
 #: src/preferences/devices/opoBuds/configureWindow.js:594
@@ -1016,32 +1017,32 @@ msgstr "길게 누르기"
 #: src/preferences/devices/opoBuds/configureWindow.js:1361
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:225
 msgid "Left Earbud"
-msgstr ""
+msgstr "왼쪽 이어버드"
 
 #: src/preferences/devices/soundcore/configureWindow.js:624
 #: src/preferences/devices/nothingBuds/configureWindow.js:748
 #: src/preferences/devices/opoBuds/configureWindow.js:1363
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:225
 msgid "Right Earbud"
-msgstr ""
+msgstr "오른쪽 이어버드"
 
 #: src/preferences/devices/soundcore/configureWindow.js:625
 #: src/preferences/devices/opoBuds/configureWindow.js:1369
 msgid "Button Controls"
-msgstr ""
+msgstr "버튼 조작"
 
 #: src/preferences/devices/soundcore/configureWindow.js:636
 #: src/preferences/devices/opoBuds/configureWindow.js:1279
 msgid "Noise Control Button Cycling"
-msgstr ""
+msgstr "소음 제어 버튼 순환"
 
 #: src/preferences/devices/soundcore/configureWindow.js:659
 msgid "Cycle through modes"
-msgstr ""
+msgstr "모드 순환"
 
 #: src/preferences/devices/soundcore/configureWindow.js:660
 msgid "Select at least two modes to cycle through"
-msgstr ""
+msgstr "순환할 모드를 두 개 이상 선택하세요"
 
 #: src/preferences/devices/soundcore/configureWindow.js:681
 #: src/preferences/devices/nothingBuds/configureWindow.js:494
@@ -1049,12 +1050,12 @@ msgstr ""
 #: src/preferences/devices/boseBuds/configureWindow.js:514
 #: src/preferences/devices/sony/configureWindow.js:612
 msgid "Connection Management"
-msgstr ""
+msgstr "연결 관리"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:232
 #: src/preferences/devices/galaxyBuds/configureWindow.js:122
 msgid "Choose Playback Behavior for Ear Detection"
-msgstr ""
+msgstr "착용 감지 시 재생 동작 선택"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:252
 #: src/preferences/devices/senhBuds/configureWindow.js:223
@@ -1077,16 +1078,16 @@ msgstr "표준"
 #: src/preferences/devices/redmiBuds/configureWindow.js:259
 msgctxt "Redmi equalizer preset"
 msgid "Vocals"
-msgstr ""
+msgstr "보컬"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:262
 msgid "Volume Boost"
-msgstr ""
+msgstr "볼륨 부스트"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:264
 #: src/preferences/devices/opoBuds/configureWindow.js:360
 msgid "Classic"
-msgstr ""
+msgstr "클래식"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:265
 msgid "Audiophile"
@@ -1094,11 +1095,11 @@ msgstr "오디오 애호가"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:267
 msgid "Harman EFX"
-msgstr ""
+msgstr "Harman EFX"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:268
 msgid "Harman Master"
-msgstr ""
+msgstr "Harman Master"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:270
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:617
@@ -1107,7 +1108,7 @@ msgstr "아웃도어"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:271
 msgid "Underwater"
-msgstr ""
+msgstr "수중"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:272
 #: src/preferences/devices/nothingBuds/configureWindow.js:250
@@ -1118,7 +1119,7 @@ msgstr "밸런스드"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:306
 msgid "62"
-msgstr ""
+msgstr "62"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:306
 #: src/preferences/devices/senhBuds/configureWindow.js:302
@@ -1170,7 +1171,7 @@ msgstr "8k"
 #: src/preferences/devices/redmiBuds/configureWindow.js:307
 #: src/preferences/devices/senhBuds/configureWindow.js:315
 msgid "12k"
-msgstr ""
+msgstr "12k"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:307
 #: src/preferences/devices/senhBuds/configureWindow.js:316
@@ -1183,21 +1184,21 @@ msgstr "16k"
 #: src/preferences/devices/nothingBuds/configureWindow.js:366
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:176
 msgid "Immersive Audio"
-msgstr ""
+msgstr "몰입형 오디오"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:337
 #: src/preferences/devices/nothingBuds/configureWindow.js:371
 #: src/preferences/devices/opoBuds/configureWindow.js:873
 msgid "Add depth for a more immersive experience"
-msgstr ""
+msgstr "깊이감을 더해 더 몰입감 있게 즐깁니다"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:351
 msgid "Track Head Movement"
-msgstr ""
+msgstr "머리 움직임 추적"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:352
 msgid "Audio moves with your head"
-msgstr ""
+msgstr "머리 움직임에 따라 소리가 이동합니다"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:373
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:616
@@ -1206,23 +1207,23 @@ msgstr "음악"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:374
 msgid "Video"
-msgstr ""
+msgstr "비디오"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:375
 msgid "Game"
-msgstr ""
+msgstr "게임"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:376
 msgid "Audiobooks"
-msgstr ""
+msgstr "오디오북"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:382
 msgid "Spatial Audio Scene"
-msgstr ""
+msgstr "공간 음향 장면"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:383
 msgid "Select the sound environment"
-msgstr ""
+msgstr "사운드 환경을 선택합니다"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:407
 #: src/preferences/devices/nothingBuds/configureWindow.js:388
@@ -1236,34 +1237,34 @@ msgstr "추가 설정"
 #: src/preferences/devices/redmiBuds/configureWindow.js:414
 msgctxt "Redmi connection setting"
 msgid "Allow Connections to Multiple Devices"
-msgstr ""
+msgstr "여러 기기와 연결 허용"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:428
 #: src/preferences/devices/senhBuds/configureWindow.js:589
 #: src/preferences/devices/opoBuds/configureWindow.js:1038
 #: src/preferences/devices/boseBuds/configureWindow.js:401
 msgid "Answer Calls Automatically"
-msgstr ""
+msgstr "자동으로 전화 받기"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:429
 #: src/preferences/devices/senhBuds/configureWindow.js:590
 #: src/preferences/devices/opoBuds/configureWindow.js:1039
 #: src/preferences/devices/boseBuds/configureWindow.js:402
 msgid "Answer calls when the earbuds are worn"
-msgstr ""
+msgstr "이어버드를 착용하면 전화를 받습니다"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:443
 msgid "Adaptive Sound"
-msgstr ""
+msgstr "적응형 사운드"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:444
 msgid "Automatically adjust sound to your ear shape"
-msgstr ""
+msgstr "귀 모양에 맞게 소리를 자동으로 조정합니다"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:489
 msgctxt "Redmi listening mode"
 msgid "Ambient"
-msgstr ""
+msgstr "주변 소리"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:495
 #: src/preferences/devices/nothingBuds/configureWindow.js:559
@@ -1327,7 +1328,7 @@ msgstr "집어서 길게 누르기"
 #: src/preferences/devices/redmiBuds/configureWindow.js:532
 #: src/preferences/devices/opoBuds/configureWindow.js:1203
 msgid "Swipe"
-msgstr ""
+msgstr "스와이프"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:536
 #: src/preferences/devices/boseBuds/configureWindow.js:775
@@ -1352,12 +1353,12 @@ msgstr "저지연 모드 전환"
 #: src/preferences/devices/redmiBuds/configureWindow.js:637
 #: src/preferences/devices/nothingBuds/configureWindow.js:830
 msgid "Take Photo"
-msgstr ""
+msgstr "사진 촬영"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:251
 #: src/preferences/devices/sony/configureWindow.js:214
 msgid "Vocals"
-msgstr ""
+msgstr "보컬"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:254
 msgid "Dirac"
@@ -1366,7 +1367,7 @@ msgstr "Dirac"
 #: src/preferences/devices/nothingBuds/configureWindow.js:258
 #: src/preferences/devices/googleBuds/configureWindow.js:83
 msgid "Vocal Boost"
-msgstr ""
+msgstr "보컬 부스트"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:294
 #: src/preferences/devices/nothingBuds/configureWindow.js:818
@@ -1399,24 +1400,24 @@ msgstr "고음"
 #: src/preferences/widgets/peqRowWidget.js:980
 #: src/preferences/widgets/peqRowWidget.js:1148
 msgid "Band"
-msgstr ""
+msgstr "밴드"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:320
 #: src/preferences/devices/senhBuds/configureWindow.js:362
 #: src/preferences/devices/opoBuds/configureWindow.js:810
 msgid "Bass Enhancement"
-msgstr ""
+msgstr "저음 강화"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:321
 #: src/preferences/devices/senhBuds/configureWindow.js:363
 #: src/preferences/devices/opoBuds/configureWindow.js:811
 msgid "Enhances bass in real time"
-msgstr ""
+msgstr "저음을 실시간으로 강화합니다"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:333
 #: src/preferences/devices/opoBuds/configureWindow.js:839
 msgid "Bass Enhancement Level"
-msgstr ""
+msgstr "저음 강화 레벨"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:336
 msgid "-"
@@ -1436,7 +1437,7 @@ msgstr "주변 소리"
 #: src/preferences/devices/nothingBuds/configureWindow.js:581
 #: src/preferences/devices/opoBuds/configureWindow.js:1161
 msgid "Customize actions for buttons and touch gestures"
-msgstr ""
+msgstr "버튼과 터치 제스처의 동작을 설정합니다"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:589
 #: src/preferences/devices/opoBuds/configureWindow.js:1187
@@ -1446,7 +1447,7 @@ msgstr "두 번 탭 후 길게 누르기"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:590
 msgid "Tap Both Buds"
-msgstr ""
+msgstr "양쪽 이어버드 두드리기"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:596
 #: src/preferences/devices/nothingBuds/configureWindow.js:613
@@ -1457,7 +1458,7 @@ msgstr "두 번 누른 후 길게 누르기"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:597
 msgid "Press Both Buds"
-msgstr ""
+msgstr "양쪽 이어버드 누르기"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:603
 #: src/preferences/devices/boseBuds/configureWindow.js:709
@@ -1466,7 +1467,7 @@ msgstr "두 번 집은 후 길게 누르기"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:604
 msgid "Pinch Both Buds"
-msgstr ""
+msgstr "양쪽 이어버드 집기"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:607
 msgid "Slide to Adjust"
@@ -1483,19 +1484,19 @@ msgstr "알 수 없는 제스처"
 #: src/preferences/devices/nothingBuds/configureWindow.js:707
 #: src/preferences/devices/opoBuds/configureWindow.js:1215
 msgid "Configure controls"
-msgstr ""
+msgstr "조작 설정"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:751
 msgid "Roller Controls"
-msgstr ""
+msgstr "롤러 조작"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:754
 msgid "Charging Case"
-msgstr ""
+msgstr "충전 케이스"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:757
 msgid "Slider Controls"
-msgstr ""
+msgstr "슬라이더 조작"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:800
 msgid "Channel Hop"
@@ -1519,37 +1520,37 @@ msgstr "에센셜 스페이스"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:833
 msgid "Start / Stop Recording"
-msgstr ""
+msgstr "녹음 시작 / 중지"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:836
 msgid "Mute / Unmute Mic"
-msgstr ""
+msgstr "마이크 음소거 / 해제"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:225
 msgid "Sound personalization"
-msgstr ""
+msgstr "사운드 개인화"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:226
 #: src/preferences/widgets/peqRowWidget.js:880
 #: src/preferences/widgets/peqRowWidget.js:1302
 msgid "Parametric Equalizer"
-msgstr ""
+msgstr "파라메트릭 이퀄라이저"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:237
 msgid "Sound Customization"
-msgstr ""
+msgstr "사운드 맞춤 설정"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:238
 msgid "Customize your listening experience"
-msgstr ""
+msgstr "청취 경험을 맞춤 설정합니다"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:264
 msgid "Movie"
-msgstr ""
+msgstr "영화"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:300
 msgid "50"
-msgstr ""
+msgstr "50"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:301
 #: src/preferences/devices/sony/configureWindow.js:258
@@ -1563,7 +1564,7 @@ msgstr "400"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:306
 msgid "800"
-msgstr ""
+msgstr "800"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:309
 #: src/preferences/devices/sony/configureWindow.js:257
@@ -1572,7 +1573,7 @@ msgstr "2.5k"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:310
 msgid "3k"
-msgstr ""
+msgstr "3k"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:312
 #: src/preferences/devices/sony/configureWindow.js:257
@@ -1581,7 +1582,7 @@ msgstr "6.3k"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:313
 msgid "7k"
-msgstr ""
+msgstr "7k"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:439
 #: src/preferences/devices/boseBuds/configureWindow.js:487
@@ -1607,38 +1608,38 @@ msgstr "높음"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:451
 msgid "Crossfeed"
-msgstr ""
+msgstr "크로스피드"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:452
 msgid "Blend channels for natural sound"
-msgstr ""
+msgstr "채널을 혼합해 자연스러운 소리를 만듭니다"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:556
 #: src/preferences/devices/boseBuds/configureWindow.js:366
 msgid "In Ear Settings"
-msgstr ""
+msgstr "인이어 설정"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:556
 #: src/preferences/devices/boseBuds/configureWindow.js:367
 msgid "On Head Settings"
-msgstr ""
+msgstr "머리 착용 설정"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:562
 #: src/preferences/devices/boseBuds/configureWindow.js:374
 msgid "On Head Detection"
-msgstr ""
+msgstr "머리 착용 감지"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:576
 #: src/preferences/devices/opoBuds/configureWindow.js:936
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:187
 #: src/preferences/devices/boseBuds/configureWindow.js:388
 msgid "Pause Media When Not Worn"
-msgstr ""
+msgstr "미착용 시 미디어 일시정지"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:577
 #: src/preferences/devices/boseBuds/configureWindow.js:389
 msgid "Playback controlled by the OEM app"
-msgstr ""
+msgstr "OEM 앱이 재생을 제어합니다"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:603
 msgid "After 15 minutes"
@@ -1649,22 +1650,22 @@ msgstr "15분 후"
 #: src/preferences/devices/boseBuds/configureWindow.js:581
 #: src/preferences/devices/sony/configureWindow.js:461
 msgid "Automatically power off when not worn"
-msgstr ""
+msgstr "미착용 시 자동으로 전원을 끕니다"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:630
 #: src/preferences/devices/boseBuds/configureWindow.js:429
 msgid "Playback controlled by the BudsLink"
-msgstr ""
+msgstr "BudsLink가 재생을 제어합니다"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:644
 #: src/preferences/devices/boseBuds/configureWindow.js:443
 msgid "Choose Playback Behavior for On-Head Detection"
-msgstr ""
+msgstr "머리 착용 감지 시 재생 동작 선택"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:679
 #: src/preferences/devices/boseBuds/configureWindow.js:482
 msgid "Calls Settings"
-msgstr ""
+msgstr "통화 설정"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:691
 #: src/preferences/devices/galaxyBuds/configureWindow.js:611
@@ -1675,23 +1676,23 @@ msgstr "통화 중 주변음"
 #: src/preferences/devices/senhBuds/configureWindow.js:692
 #: src/preferences/devices/boseBuds/configureWindow.js:497
 msgid "Adjust your voice feedback level"
-msgstr ""
+msgstr "내 목소리 피드백 레벨을 조절합니다"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:710
 msgid "Comfort Calls"
-msgstr ""
+msgstr "편안한 통화"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:711
 msgid "Make phone calls sound more natural"
-msgstr ""
+msgstr "통화 음질을 더 자연스럽게 만듭니다"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:731
 msgid "Pause Media in Transparency Mode"
-msgstr ""
+msgstr "투명 모드에서 미디어 일시정지"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:732
 msgid "Automatically pause media when transparency mode is enabled"
-msgstr ""
+msgstr "투명 모드가 활성화되면 미디어를 자동으로 일시정지합니다"
 
 #: src/preferences/devices/galaxyBuds/configureWindow.js:246
 msgid "Voice detection"
@@ -1780,7 +1781,7 @@ msgstr "빠른 주변음"
 #: src/preferences/devices/galaxyBuds/configureWindow.js:467
 #: src/preferences/devices/boseBuds/configureWindow.js:800
 msgid "Spotify"
-msgstr ""
+msgstr "Spotify"
 
 #: src/preferences/devices/galaxyBuds/configureWindow.js:469
 msgid "ANC"
@@ -1872,82 +1873,82 @@ msgstr "주변음 톤"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:353
 msgid "Deep Bass"
-msgstr ""
+msgstr "딥 베이스"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:354
 #: src/preferences/devices/opoBuds/configureWindow.js:356
 msgid "Vocal"
-msgstr ""
+msgstr "보컬"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:355
 msgid "Clear Bass"
-msgstr ""
+msgstr "클리어 베이스"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:501
 #: src/preferences/devices/opoBuds/configureWindow.js:509
 #: src/preferences/devices/opoBuds/configureWindow.js:587
 msgid "Add Custom Preset"
-msgstr ""
+msgstr "사용자 정의 프리셋 추가"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:502
 msgid "Create a new custom equalizer profile"
-msgstr ""
+msgstr "새 사용자 정의 이퀄라이저 프로필을 만듭니다"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:535
 msgid "Currently active"
-msgstr ""
+msgstr "현재 사용 중"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:543
 msgid "Adjust Equalizer"
-msgstr ""
+msgstr "이퀄라이저 조정"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:553
 msgid "Rename Preset"
-msgstr ""
+msgstr "프리셋 이름 변경"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:562
 msgid "Delete Preset"
-msgstr ""
+msgstr "프리셋 삭제"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:595
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:607
 msgid "Add"
-msgstr ""
+msgstr "추가"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:635
 msgid "Rename Custom Preset"
-msgstr ""
+msgstr "사용자 정의 프리셋 이름 변경"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:636
 #, javascript-format
 msgid "Enter a new name for \"%s\""
-msgstr ""
+msgstr "\"%s\"의 새 이름을 입력하세요"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:643
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:283
 msgid "Rename"
-msgstr ""
+msgstr "이름 변경"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:669
 msgid "Delete Custom Preset?"
-msgstr ""
+msgstr "사용자 정의 프리셋을 삭제할까요?"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:670
 #, javascript-format
 msgid "\"%s\" will be removed from the device"
-msgstr ""
+msgstr "\"%s\"이(가) 기기에서 삭제됩니다"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:718
 msgid "Dynamic Audio"
-msgstr ""
+msgstr "다이내믹 오디오"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:719
 msgid "Real-time dynamic bass and 3-band equalization"
-msgstr ""
+msgstr "실시간 다이내믹 베이스 및 3밴드 이퀄라이저"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:742
 msgid "-5"
-msgstr ""
+msgstr "-5"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:744
 #: src/preferences/devices/sony/configureWindow.js:418
@@ -1956,93 +1957,93 @@ msgstr "0"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:746
 msgid "5"
-msgstr ""
+msgstr "5"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:752
 msgid "Low Frequency"
-msgstr ""
+msgstr "저주파"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:760
 msgid "Mid Frequency"
-msgstr ""
+msgstr "중주파"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:768
 msgid "High Frequency"
-msgstr ""
+msgstr "고주파"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:888
 msgid "Volume Enhancer"
-msgstr ""
+msgstr "볼륨 향상"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:889
 msgid "Boost overall sound output for louder playback"
-msgstr ""
+msgstr "전체 출력을 높여 더 크게 재생합니다"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1054
 msgid "Find My Phone"
-msgstr ""
+msgstr "내 휴대폰 찾기"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1055
 msgid "Allow triggering phone ringing from neckband controls"
-msgstr ""
+msgstr "넥밴드 조작으로 휴대폰 벨소리를 울릴 수 있게 합니다"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1160
 #: src/preferences/devices/opoBuds/configureWindow.js:1375
 msgid "Gesture and Button Controls"
-msgstr ""
+msgstr "제스처 및 버튼 조작"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1174
 #: src/preferences/devices/boseBuds/configureWindow.js:797
 msgid "Switch Devices"
-msgstr ""
+msgstr "기기 전환"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1176
 msgid "Switch Track"
-msgstr ""
+msgstr "트랙 전환"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1177
 msgid "Answer Call or End Call"
-msgstr ""
+msgstr "전화 받기 또는 끊기"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1178
 msgid "Decline Call"
-msgstr ""
+msgstr "전화 거절"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1189
 msgid "Long Touch and Hold"
-msgstr ""
+msgstr "길게 터치"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1199
 msgid "Long Press and Hold"
-msgstr ""
+msgstr "길게 누르기 유지"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1328
 msgid "Select modes to cycle through"
-msgstr ""
+msgstr "순환할 모드를 선택하세요"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1365
 msgid "Left Earbud Call Controls"
-msgstr ""
+msgstr "왼쪽 이어버드 통화 조작"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1367
 msgid "Right Earbud Call Controls"
-msgstr ""
+msgstr "오른쪽 이어버드 통화 조작"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1371
 msgid "Multi-Function Button"
-msgstr ""
+msgstr "다기능 버튼"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1373
 msgid "Noise Control Button"
-msgstr ""
+msgstr "소음 제어 버튼"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:83
 msgid "Blues"
-msgstr ""
+msgstr "블루스"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:85
 msgid "Natural"
-msgstr ""
+msgstr "내추럴"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:87
 #: src/lib/devices/opoBuds/opoBudsDevice.js:566
@@ -2051,196 +2052,196 @@ msgstr "음성 강조"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:119
 msgid "60"
-msgstr ""
+msgstr "60"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:120
 msgid "120"
-msgstr ""
+msgstr "120"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:125
 msgid "10k"
-msgstr ""
+msgstr "10k"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:174
 msgid "Dynamic EQ"
-msgstr ""
+msgstr "다이내믹 EQ"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:175
 msgid "Adjusts the tonal balance at low volume"
-msgstr ""
+msgstr "낮은 볼륨에서 음색 균형을 조정합니다"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:176
 msgid "Mono Audio"
-msgstr ""
+msgstr "모노 오디오"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:177
 msgid "Play the same audio in both earbuds"
-msgstr ""
+msgstr "양쪽 이어버드에서 같은 소리를 재생합니다"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:179
 msgid "High resolution codec. The earbuds reconnect when this changes"
-msgstr ""
+msgstr "고해상도 코덱입니다. 변경 시 이어버드가 다시 연결됩니다"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:180
 msgid "Gaming Mode"
-msgstr ""
+msgstr "게이밍 모드"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:186
 msgid "Wear Detection"
-msgstr ""
+msgstr "착용 감지"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:188
 msgid "Sleep Mode"
-msgstr ""
+msgstr "수면 모드"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:189
 msgid "Disable touch controls and prompts while sleeping"
-msgstr ""
+msgstr "수면 중에는 터치 조작과 알림을 비활성화합니다"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:191
 msgid "Audible Feedback"
-msgstr ""
+msgstr "소리 피드백"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:192
 #: src/preferences/devices/boseBuds/configureWindow.js:647
 msgid "Select the language for voice prompts"
-msgstr ""
+msgstr "음성 안내 언어를 선택합니다"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "Tones"
-msgstr ""
+msgstr "알림음"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "English"
-msgstr ""
+msgstr "영어"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "German"
-msgstr ""
+msgstr "독일어"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "French"
-msgstr ""
+msgstr "프랑스어"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "Spanish"
-msgstr ""
+msgstr "스페인어"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Italian"
-msgstr ""
+msgstr "이탈리아어"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Mandarin"
-msgstr ""
+msgstr "중국어(표준어)"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Cantonese"
-msgstr ""
+msgstr "광둥어"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Korean"
-msgstr ""
+msgstr "한국어"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Southwark"
-msgstr ""
+msgstr "사우스워크"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:204
 msgid "Auto Power Off"
-msgstr ""
+msgstr "자동 전원 끄기"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:206
 msgid "30 minutes"
-msgstr ""
+msgstr "30분"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:206
 msgid "60 minutes"
-msgstr ""
+msgstr "60분"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:231
 msgid "Touch controls"
-msgstr ""
+msgstr "터치 조작"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:56
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:380
 msgid "Show in toggle"
-msgstr ""
+msgstr "전환 목록에 표시"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:61
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:386
 msgid "Favorite"
-msgstr ""
+msgstr "즐겨찾기"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:73
 msgid "Preset modes cannot be deleted"
-msgstr ""
+msgstr "기본 제공 모드는 삭제할 수 없습니다"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:157
 msgid "Wind Block"
-msgstr ""
+msgstr "바람 차단"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:181
 #: src/lib/devices/boseBuds/boseBudsDevice.js:766
 msgid "Still"
-msgstr ""
+msgstr "정지"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:181
 #: src/lib/devices/boseBuds/boseBudsDevice.js:768
 msgid "Motion"
-msgstr ""
+msgstr "움직임"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:235
 msgid "Remove Mode?"
-msgstr ""
+msgstr "모드를 제거할까요?"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:236
 msgid "This mode will be removed."
-msgstr ""
+msgstr "이 모드가 제거됩니다."
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:240
 #: src/preferences/widgets/deviceMgmtRowWidget.js:275
 #: src/preferences/widgets/deviceMgmtRowWidget.js:472
 #: src/preferences/widgets/peqRowWidget.js:1118
 msgid "Remove"
-msgstr ""
+msgstr "제거"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:278
 msgid "Rename Mode?"
-msgstr ""
+msgstr "모드 이름을 변경할까요?"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:279
 #, javascript-format
 msgid "Change the mode name to \"%s\"?"
-msgstr ""
+msgstr "모드 이름을 \"%s\"(으)로 변경할까요?"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:394
 msgid "Edit"
-msgstr ""
+msgstr "편집"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:488
 msgid "Maximum 4 modes can be selected"
-msgstr ""
+msgstr "모드는 최대 4개까지 선택할 수 있습니다"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:502
 msgid "At least 2 modes must be selected"
-msgstr ""
+msgstr "모드를 2개 이상 선택해야 합니다"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:542
 msgid "Maximum favorites limit reached"
-msgstr ""
+msgstr "즐겨찾기 최대 개수에 도달했습니다"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:557
 msgid "At least 2 favorites are required."
-msgstr ""
+msgstr "즐겨찾기는 2개 이상 필요합니다."
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:613
 msgid "Commute"
-msgstr ""
+msgstr "출퇴근"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:614
 msgid "Focus"
-msgstr ""
+msgstr "집중"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:615
 msgid "Home"
@@ -2248,15 +2249,15 @@ msgstr "가정"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:618
 msgid "Relax"
-msgstr ""
+msgstr "휴식"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:619
 msgid "Run"
-msgstr ""
+msgstr "달리기"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:620
 msgid "Walk"
-msgstr ""
+msgstr "걷기"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:621
 msgid "Work"
@@ -2268,28 +2269,28 @@ msgstr "운동"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:623
 msgid "Stereo"
-msgstr ""
+msgstr "스테레오"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:724
 #: src/lib/devices/boseBuds/boseBudsDevice.js:712
 msgid "Modes"
-msgstr ""
+msgstr "모드"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:253
 msgid "Remember my mode"
-msgstr ""
+msgstr "내 모드 기억"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:414
 msgid "Automatic Transparency Mode"
-msgstr ""
+msgstr "자동 투명 모드"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:415
 msgid "Switch to Transparency mode when an earbud is removed"
-msgstr ""
+msgstr "이어버드를 빼면 투명 모드로 전환합니다"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:488
 msgid "Medium"
-msgstr ""
+msgstr "보통"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:568
 #: src/preferences/devices/sony/configureWindow.js:476
@@ -2298,7 +2299,7 @@ msgstr "5분 후"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:570
 msgid "After 40 minutes"
-msgstr ""
+msgstr "40분 후"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:572
 #: src/preferences/devices/sony/configureWindow.js:479
@@ -2308,85 +2309,85 @@ msgstr "3시간 후"
 #: src/preferences/devices/boseBuds/configureWindow.js:580
 #: src/preferences/devices/sony/configureWindow.js:490
 msgid "Automatic Power Off Duration"
-msgstr ""
+msgstr "자동 전원 끄기 시간"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:601
 #: src/preferences/devices/sony/configureWindow.js:390
 msgid "Voice Prompt Settings"
-msgstr ""
+msgstr "음성 안내 설정"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:617
 msgid "Voice Prompts"
-msgstr ""
+msgstr "음성 안내"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:618
 #: src/preferences/devices/sony/configureWindow.js:395
 msgid "Enable voice prompts for guidance and status updates"
-msgstr ""
+msgstr "안내와 상태 알림에 음성 안내를 사용합니다"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:646
 msgid "Prompt Language"
-msgstr ""
+msgstr "안내 언어"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:660
 msgid "Announce Battery Level at Startup"
-msgstr ""
+msgstr "시작 시 배터리 잔량 안내"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:661
 msgid "Announce the battery level when powered on"
-msgstr ""
+msgstr "전원을 켤 때 배터리 잔량을 안내합니다"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:791
 msgid "Cycle Through Modes"
-msgstr ""
+msgstr "모드 순환"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:806
 msgid "Not Configured"
-msgstr ""
+msgstr "설정되지 않음"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:815
 msgid "Hear Battery Level"
-msgstr ""
+msgstr "배터리 잔량 듣기"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:821
 msgid "Increase Noise Cancellation"
-msgstr ""
+msgstr "노이즈 캔슬링 높이기"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:824
 msgid "Decrease Noise Cancellation"
-msgstr ""
+msgstr "노이즈 캔슬링 낮추기"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:827
 msgid "Toggle Wake Word"
-msgstr ""
+msgstr "호출어 전환"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:830
 msgid "Conversation Mode"
-msgstr ""
+msgstr "대화 모드"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:839
 msgid "Hear Notifications"
-msgstr ""
+msgstr "알림 듣기"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:842
 msgid "Wind Mode"
-msgstr ""
+msgstr "바람 모드"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:845
 msgid "Client Interaction"
-msgstr ""
+msgstr "고객 응대"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:848
 msgid "Audio Line-In"
-msgstr ""
+msgstr "오디오 라인 입력"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:851
 msgid "Speaker Link"
-msgstr ""
+msgstr "스피커 링크"
 
 #: src/preferences/devices/boseBuds/configureWindow.js:854
 msgid "Disabled"
-msgstr ""
+msgstr "비활성화"
 
 #: src/preferences/devices/sony/configureWindow.js:109
 #: src/lib/devices/airpods/airpodsDevice.js:239
@@ -2526,15 +2527,15 @@ msgstr "버튼을 눌렀을 때 전환할 모드를 선택하세요"
 
 #: src/preferences/devices/sony/configureWindow.js:394
 msgid "Voice Prompt"
-msgstr ""
+msgstr "음성 안내"
 
 #: src/preferences/devices/sony/configureWindow.js:413
 msgid "Voice Prompt Volume"
-msgstr ""
+msgstr "음성 안내 볼륨"
 
 #: src/preferences/devices/sony/configureWindow.js:414
 msgid "Adjust the volume of voice prompts"
-msgstr ""
+msgstr "음성 안내 볼륨을 조절합니다"
 
 #: src/preferences/devices/sony/configureWindow.js:416
 msgid "-2"
@@ -2554,93 +2555,95 @@ msgstr "+2"
 
 #: src/preferences/devices/sony/configureWindow.js:439
 msgid "Headset Take Off"
-msgstr ""
+msgstr "헤드셋 벗기"
 
 #: src/preferences/devices/googleBuds/configureWindow.js:70
 msgid "Volume EQ"
-msgstr ""
+msgstr "볼륨 EQ"
 
 #: src/preferences/devices/googleBuds/configureWindow.js:84
 msgid "Clarity"
-msgstr ""
+msgstr "선명도"
 
 #: src/preferences/devices/googleBuds/configureWindow.js:85
 msgid "Last Saved"
-msgstr ""
+msgstr "마지막 저장"
 
 #: src/preferences/devices/googleBuds/configureWindow.js:127
 msgid "Low Bass"
-msgstr ""
+msgstr "저음역"
 
 #: src/preferences/devices/googleBuds/configureWindow.js:131
 msgid "Upper Treble"
-msgstr ""
+msgstr "초고음역"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:31
 msgid "Connection Manager"
-msgstr ""
+msgstr "연결 관리자"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:38
 msgid "Pairing Mode"
-msgstr ""
+msgstr "페어링 모드"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:40
 msgid "Enable Pairing Mode"
-msgstr ""
+msgstr "페어링 모드 활성화"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:41
 msgid "Allow a new Bluetooth device to pair."
-msgstr ""
+msgstr "새 블루투스 기기의 페어링을 허용합니다."
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:79
 msgid "Playback Device"
-msgstr ""
+msgstr "재생 기기"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:80
 msgid "Lock Playback Device"
-msgstr ""
+msgstr "재생 기기 고정"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:81
 msgid ""
 "Prevent playback from switching to another connected device while the set "
 "playback device is streaming."
 msgstr ""
+"지정한 재생 기기가 스트리밍 중일 때 다른 연결 기기로 재생이 전환되지 않게 합"
+"니다."
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:97
 msgid "Connected"
-msgstr ""
+msgstr "연결됨"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:98
 msgid "Paired"
-msgstr ""
+msgstr "페어링됨"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:99
 msgid "No device connected"
-msgstr ""
+msgstr "연결된 기기 없음"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:100
 msgid "No additional device paired"
-msgstr ""
+msgstr "추가로 페어링된 기기 없음"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:163
 #: src/preferences/widgets/deviceMgmtRowWidget.js:345
 #: src/preferences/widgets/deviceMgmtRowWidget.js:410
 msgid "Loading Device Information..."
-msgstr ""
+msgstr "기기 정보를 불러오는 중..."
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:165
 #: src/preferences/widgets/deviceMgmtRowWidget.js:347
 #: src/preferences/widgets/deviceMgmtRowWidget.js:412
 msgid "(This Device)"
-msgstr ""
+msgstr "(이 기기)"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:250
 msgid "Disconnect Device?"
-msgstr ""
+msgstr "기기 연결을 해제할까요?"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:251
 msgid "The device will be disconnected."
-msgstr ""
+msgstr "기기 연결이 해제됩니다."
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:255
 #: src/preferences/widgets/deviceMgmtRowWidget.js:322
@@ -2651,24 +2654,24 @@ msgstr "연결 해제"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:270
 msgid "Remove Device?"
-msgstr ""
+msgstr "기기를 제거할까요?"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:271
 msgid "The device will be removed from the paired devices list."
-msgstr ""
+msgstr "페어링된 기기 목록에서 이 기기가 제거됩니다."
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:294
 msgid "Connection Limit Reached"
-msgstr ""
+msgstr "연결 한도에 도달했습니다"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:295
 msgid "Disconnect another device before connecting this device."
-msgstr ""
+msgstr "이 기기를 연결하려면 먼저 다른 기기의 연결을 해제하세요."
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:298
 #: src/lib/widgets/settingsButton.js:305
 msgid "OK"
-msgstr ""
+msgstr "확인"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:322
 #: src/preferences/widgets/deviceMgmtRowWidget.js:364
@@ -2678,39 +2681,39 @@ msgstr "연결"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:469
 msgid "Set as Playback Device"
-msgstr ""
+msgstr "재생 기기로 설정"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:587
 msgid "Allow Connections to Multiple Devices"
-msgstr ""
+msgstr "여러 기기와 연결 허용"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:588
 msgid "Manage Device Connections"
-msgstr ""
+msgstr "기기 연결 관리"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:600
 msgid "Manage Devices"
-msgstr ""
+msgstr "기기 관리"
 
 #: src/preferences/widgets/peqRowWidget.js:630
 msgid "Peak"
-msgstr ""
+msgstr "피크"
 
 #: src/preferences/widgets/peqRowWidget.js:631
 msgid "Low Pass Filter"
-msgstr ""
+msgstr "로우 패스 필터"
 
 #: src/preferences/widgets/peqRowWidget.js:632
 msgid "High Pass Filter"
-msgstr ""
+msgstr "하이 패스 필터"
 
 #: src/preferences/widgets/peqRowWidget.js:633
 msgid "Low Shelf Filter"
-msgstr ""
+msgstr "로우 셸프 필터"
 
 #: src/preferences/widgets/peqRowWidget.js:634
 msgid "High Shelf Filter"
-msgstr ""
+msgstr "하이 셸프 필터"
 
 #: src/preferences/widgets/peqRowWidget.js:640
 msgid "Frequency"
@@ -2718,7 +2721,7 @@ msgstr "진동수"
 
 #: src/preferences/widgets/peqRowWidget.js:648
 msgid "Quality Factor"
-msgstr ""
+msgstr "품질 계수(Q)"
 
 #: src/preferences/widgets/peqRowWidget.js:656
 msgid "Gain"
@@ -2726,42 +2729,42 @@ msgstr "이득"
 
 #: src/preferences/widgets/peqRowWidget.js:781
 msgid "Bypass"
-msgstr ""
+msgstr "바이패스"
 
 #: src/preferences/widgets/peqRowWidget.js:789
 #, javascript-format
 msgid "%d Hz,  %s dB,  Q: %s"
-msgstr ""
+msgstr "%d Hz,  %s dB,  Q: %s"
 
 #: src/preferences/widgets/peqRowWidget.js:928
 msgid "Pre Amp Gain"
-msgstr ""
+msgstr "프리앰프 게인"
 
 #: src/preferences/widgets/peqRowWidget.js:960
 msgid "Add Band"
-msgstr ""
+msgstr "밴드 추가"
 
 #: src/preferences/widgets/peqRowWidget.js:966
 msgid "Remove Last Band"
-msgstr ""
+msgstr "마지막 밴드 제거"
 
 #: src/preferences/widgets/peqRowWidget.js:1101
 #, javascript-format
 msgid "Band %d"
-msgstr ""
+msgstr "밴드 %d"
 
 #: src/preferences/widgets/peqRowWidget.js:1113
 msgid "Remove Band?"
-msgstr ""
+msgstr "밴드를 제거할까요?"
 
 #: src/preferences/widgets/peqRowWidget.js:1114
 #, javascript-format
 msgid "Band %d will be removed."
-msgstr ""
+msgstr "밴드 %d이(가) 제거됩니다."
 
 #: src/preferences/widgets/peqRowWidget.js:1334
 msgid "Show"
-msgstr ""
+msgstr "표시"
 
 #: src/preferences/widgets/ringMyBudsRow.js:27
 msgid "Find my earbuds"
@@ -2769,7 +2772,7 @@ msgstr "이어버드 찾기"
 
 #: src/preferences/widgets/ringMyBudsRow.js:28
 msgid "Ring your earbuds to locate them"
-msgstr ""
+msgstr "이어버드에서 소리를 울려 위치를 찾습니다"
 
 #: src/preferences/widgets/ringMyBudsRow.js:39
 #: src/preferences/widgets/ringMyBudsRow.js:60
@@ -2792,99 +2795,107 @@ msgid ""
 "before you continue. A loud sound will be played which could be "
 "uncomfortable for anyone wearing them."
 msgstr ""
-"이어버드/헤드셋을 현재 사용 중일 수 있습니다. 계속하기 전에 귀에서 "
-"제거하세요. 착용 중인 사람에게 불편할 수 있는 큰 소리가 재생됩니다."
+"이어버드/헤드셋을 현재 사용 중일 수 있습니다. 계속하기 전에 귀에서 제거하세"
+"요. 착용 중인 사람에게 불편할 수 있는 큰 소리가 재생됩니다."
 
 #: src/preferences/widgets/earTipFitTestRow.js:19
 #: src/preferences/widgets/earTipFitTestRow.js:313
 msgid "Earbud Fit Test"
-msgstr ""
+msgstr "이어버드 착용 테스트"
 
 #: src/preferences/widgets/earTipFitTestRow.js:93
 msgid "Good Fit"
-msgstr ""
+msgstr "잘 맞음"
 
 #: src/preferences/widgets/earTipFitTestRow.js:140
 msgid "Test in progress…"
-msgstr ""
+msgstr "테스트 진행 중…"
 
 #: src/preferences/widgets/earTipFitTestRow.js:157
 #: src/preferences/widgets/earTipFitTestRow.js:211
 msgid "Run test"
-msgstr ""
+msgstr "테스트 실행"
 
 #: src/preferences/widgets/earTipFitTestRow.js:181
 msgid "Please Wait…"
-msgstr ""
+msgstr "잠시만 기다려 주세요…"
 
 #: src/preferences/widgets/earTipFitTestRow.js:183
 msgid "Keep your earbuds in your ears and wait for the fit test to complete."
-msgstr ""
+msgstr "이어버드를 귀에 착용한 채로 착용 테스트가 끝날 때까지 기다리세요."
 
 #: src/preferences/widgets/earTipFitTestRow.js:234
 msgid "Good Seal"
-msgstr ""
+msgstr "밀착 양호"
 
 #: src/preferences/widgets/earTipFitTestRow.js:240
 #: src/preferences/widgets/earTipFitTestRow.js:270
 msgid "Poor Seal"
-msgstr ""
+msgstr "밀착 불량"
 
 #: src/preferences/widgets/earTipFitTestRow.js:246
 msgid "Test Failed"
-msgstr ""
+msgstr "테스트 실패"
 
 #: src/preferences/widgets/earTipFitTestRow.js:261
 msgid "Ear Tip Fit Test"
-msgstr ""
+msgstr "이어팁 착용 테스트"
 
 #: src/preferences/widgets/earTipFitTestRow.js:263
 msgid ""
 "Place earbuds in both ears so they are comfortable and secure, then Run Test"
-msgstr ""
+msgstr "이어버드를 양쪽 귀에 편안하고 단단하게 착용한 다음 테스트를 실행하세요"
 
 #: src/preferences/widgets/earTipFitTestRow.js:266
 #: src/preferences/widgets/earTipFitTestRow.js:275
 #: src/preferences/widgets/earTipFitTestRow.js:280
 #: src/preferences/widgets/earTipFitTestRow.js:285
 msgid "Ear Tip Fit Test Results"
-msgstr ""
+msgstr "이어팁 착용 테스트 결과"
 
 #: src/preferences/widgets/earTipFitTestRow.js:267
 msgid "Your earbuds have a good seal."
-msgstr ""
+msgstr "이어버드가 귀에 잘 밀착되어 있습니다."
 
 #: src/preferences/widgets/earTipFitTestRow.js:272
 msgid ""
 "Adjust the position of the left earbud or change the ear tip size, then Run "
 "Test again."
 msgstr ""
+"왼쪽 이어버드의 위치를 조정하거나 이어팁 크기를 바꾼 다음 테스트를 다시 실행"
+"하세요."
 
 #: src/preferences/widgets/earTipFitTestRow.js:277
 msgid ""
 "Adjust the position of the right earbud or change the ear tip size, then Run "
 "Test again."
 msgstr ""
+"오른쪽 이어버드의 위치를 조정하거나 이어팁 크기를 바꾼 다음 테스트를 다시 실"
+"행하세요."
 
 #: src/preferences/widgets/earTipFitTestRow.js:282
 msgid ""
 "Adjust the position of both earbuds or change the ear tip size, then Run "
 "Test again."
 msgstr ""
+"양쪽 이어버드의 위치를 조정하거나 이어팁 크기를 바꾼 다음 테스트를 다시 실행"
+"하세요."
 
 #: src/preferences/widgets/earTipFitTestRow.js:287
 msgid ""
 "The fit test could not be completed. Make sure your earbuds are worn "
 "correctly, then Run Test again."
 msgstr ""
+"착용 테스트를 완료하지 못했습니다. 이어버드를 올바르게 착용했는지 확인한 다"
+"음 테스트를 다시 실행하세요."
 
 #: src/preferences/widgets/earTipFitTestRow.js:315
 msgid "Check acoustic seal for optimal sound quality and noise cancellation"
-msgstr ""
+msgstr "최적의 음질과 노이즈 캔슬링을 위해 음향 밀착 상태를 확인합니다"
 
 #: src/preferences/widgets/earTipFitTestRow.js:322
 msgid "Test"
-msgstr ""
+msgstr "테스트"
 
 #: src/preferences/widgets/iconSelectorWidget.js:28
 msgid "Icon"
@@ -2896,7 +2907,7 @@ msgstr "아이콘 선택"
 
 #: src/preferences/widgets/iconSelectorWidget.js:30
 msgid "Choose the icon used to represent this device"
-msgstr ""
+msgstr "이 기기를 나타낼 아이콘을 선택합니다"
 
 #: src/preferences/widgets/iconSelectorWidget.js:52
 #: src/preferences/widgets/iconSelectorWidget.js:70
@@ -2905,7 +2916,7 @@ msgstr "기기 정보"
 
 #: src/preferences/widgets/iconSelectorWidget.js:104
 msgid "MAC Address"
-msgstr ""
+msgstr "MAC 주소"
 
 #: src/preferences/widgets/iconSelectorWidget.js:114
 #: src/preferences/widgets/iconSelectorWidget.js:147
@@ -2915,7 +2926,7 @@ msgstr "펌웨어 버전"
 #: src/preferences/widgets/iconSelectorWidget.js:158
 #: src/preferences/widgets/iconSelectorWidget.js:191
 msgid "Serial Number"
-msgstr ""
+msgstr "일련번호"
 
 #: src/lib/devices/notifier.js:25
 msgid "AirPods / Beats"
@@ -2923,44 +2934,44 @@ msgstr "AirPods / Beats"
 
 #: src/lib/devices/notifier.js:27
 msgid "Sony"
-msgstr ""
+msgstr "Sony"
 
 #: src/lib/devices/notifier.js:29
 msgid "Samsung Galaxy"
-msgstr ""
+msgstr "Samsung Galaxy"
 
 #: src/lib/devices/notifier.js:31
 msgid "Nothing / CMF"
-msgstr ""
+msgstr "Nothing / CMF"
 
 #: src/lib/devices/notifier.js:33
 msgid "Google Pixel Buds"
-msgstr ""
+msgstr "Google Pixel Buds"
 
 #: src/lib/devices/notifier.js:35
 msgid "Redmi / Xiaomi"
-msgstr ""
+msgstr "Redmi / Xiaomi"
 
 #: src/lib/devices/notifier.js:37
 msgid "Sennheiser"
-msgstr ""
+msgstr "Sennheiser"
 
 #: src/lib/devices/notifier.js:39
 msgid "Bose"
-msgstr ""
+msgstr "Bose"
 
 #: src/lib/devices/notifier.js:41
 msgid "Edifier"
-msgstr ""
+msgstr "Edifier"
 
 #: src/lib/devices/notifier.js:43
 msgid "Google Fast Pair"
-msgstr ""
+msgstr "Google Fast Pair"
 
 #: src/lib/devices/notifier.js:49
 #, javascript-format
 msgid "Could not access advanced features for %s Bluetooth audio devices."
-msgstr ""
+msgstr "%s 블루투스 오디오 기기의 고급 기능에 접근할 수 없습니다."
 
 #: src/lib/devices/notifier.js:53
 #, javascript-format
@@ -2969,6 +2980,9 @@ msgid ""
 "Bluetooth audio devices. Close any other apps using this device, then "
 "restart this app."
 msgstr ""
+"다른 앱이나 세션이 이미 %s 블루투스 오디오 기기의 블루투스 소켓/프로필을 사"
+"용 중입니다. 이 기기를 사용하는 다른 앱을 모두 종료한 다음 이 앱을 다시 시작"
+"하세요."
 
 #: src/lib/devices/airpods/airpodsDevice.js:233
 #: src/lib/devices/galaxyBuds/galaxyBudsDevice.js:665
@@ -2986,43 +3000,43 @@ msgstr "켬"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:677
 msgid "Noise Cancellation Strength"
-msgstr ""
+msgstr "노이즈 캔슬링 강도"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:690
 #: src/lib/devices/senhBuds/senhBudsDevice.js:582
 msgid "Noise Level"
-msgstr ""
+msgstr "소음 레벨"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:699
 msgctxt "Redmi transparency mode"
 msgid "Regular"
-msgstr ""
+msgstr "일반"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:700
 msgctxt "Redmi transparency mode"
 msgid "Voice"
-msgstr ""
+msgstr "음성"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:701
 msgctxt "Redmi transparency mode"
 msgid "Ambient"
-msgstr ""
+msgstr "주변 소리"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:721
 msgid "Transparency Strength"
-msgstr ""
+msgstr "투명도 강도"
 
 #: src/lib/devices/nothingBuds/nothingBudsDevice.js:491
 msgid "Personalized ANC"
-msgstr ""
+msgstr "개인 맞춤 ANC"
 
 #: src/lib/devices/senhBuds/senhBudsDevice.js:590
 msgid "Max"
-msgstr ""
+msgstr "최대"
 
 #: src/lib/devices/senhBuds/senhBudsDevice.js:601
 msgid "Anti Wind"
-msgstr ""
+msgstr "바람 차단"
 
 #: src/lib/devices/galaxyBuds/galaxyBudsDevice.js:671
 #: src/lib/devices/opoBuds/opoBudsDevice.js:637
@@ -3034,11 +3048,11 @@ msgstr "음성 집중"
 
 #: src/lib/devices/opoBuds/opoBudsDevice.js:565
 msgid "Regular"
-msgstr ""
+msgstr "일반"
 
 #: src/lib/devices/opoBuds/opoBudsDevice.js:596
 msgid "Transparency Level"
-msgstr ""
+msgstr "투명도 레벨"
 
 #: src/lib/devices/boseBuds/boseBudsDevice.js:684
 msgid "Wind"
@@ -3116,11 +3130,11 @@ msgstr "패킷 로깅"
 
 #: src/lib/widgets/settingsButton.js:93
 msgid "Run in Background"
-msgstr ""
+msgstr "백그라운드에서 실행"
 
 #: src/lib/widgets/settingsButton.js:100
 msgid "BudsLink Companion"
-msgstr ""
+msgstr "BudsLink 컴패니언"
 
 #: src/lib/widgets/settingsButton.js:107
 msgid "About BudsLink"
@@ -3140,19 +3154,19 @@ msgstr "다크"
 
 #: src/lib/widgets/settingsButton.js:301
 msgid "Restart required to apply language change"
-msgstr ""
+msgstr "언어 변경을 적용하려면 다시 시작해야 합니다"
 
 #: src/lib/widgets/settingsButton.js:500
 msgid "GNOME Extension"
-msgstr ""
+msgstr "GNOME 확장 기능"
 
 #: src/lib/widgets/settingsButton.js:506
 msgid "Plasma Widget"
-msgstr ""
+msgstr "Plasma 위젯"
 
 #: src/lib/widgets/settingsButton.js:512
 msgid "Cinnamon Spice"
-msgstr ""
+msgstr "Cinnamon Spice"
 
 #: src/lib/widgets/deviceRow.js:98
 msgid "Configure"
