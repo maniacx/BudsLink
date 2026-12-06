@@ -614,6 +614,7 @@ export const BoseBudsDevice = GObject.registerClass({
         });
 
         this._devInfo?.updateUI('modes', this._audioModes);
+        this._setupAudioModeToggle();
     }
 
     updateAudioMode(mode) {
@@ -643,6 +644,7 @@ export const BoseBudsDevice = GObject.registerClass({
         if (!areModesEqual(current, mode)) {
             this._audioModes[index] = {...mode, ui: current.ui ?? false};
             this._devInfo?.updateUI('modes', this._audioModes);
+            this._setupAudioModeToggle();
         }
     }
 

@@ -43,6 +43,7 @@ export const BoseBudsSocket = GObject.registerClass({
         };
         this._audioModeProcessing = false;
         this._audioModes = [];
+        this._ignoreNextModeUpdate = false;
 
         this.startSocket();
     }
@@ -247,6 +248,12 @@ export const BoseBudsSocket = GObject.registerClass({
             case CommandType.AUDIOMODE_CONFIG: {
                 if (this._modelData.audioModes && isStatus)
                     this._parseAudioMode(msg.payload);
+                break;
+            }
+
+            case CommandType.AUDIOMODE_DEFAULT: {
+                if (this._modelData.audioModes && isStatus)
+                    this._parseModeUpdate(msg.payload);
                 break;
             }
 
@@ -893,7 +900,26 @@ export const BoseBudsSocket = GObject.registerClass({
             payload.push(mode.anc ? 1 : 0);
 
         const loginfo = 'Set AudioMode';
+        this._ignoreNextModeUpdate = true;
+
         this._encode(CommandType.AUDIOMODE_CONFIG, Operator.SETGET, loginfo, payload);
+    }
+
+    _parseModeUpdate(payload) {
+        if (payload.length < 1)
+            return;
+
+        if (this._ignoreNextModeUpdate || this._audioModeProcessing)
+            return;
+
+        const modeIdx = payload[0];
+        this._getAudioModes(modeIdx);
+    }
+
+    _getAudioModes(idx) {
+        const loginfo = 'Get AudioModes';
+        const payload = idx;
+        this._encode(CommandType.AUDIOMODE_CONFIG, Operator.GET, loginfo, payload);
     }
 
     _getCnc() {
