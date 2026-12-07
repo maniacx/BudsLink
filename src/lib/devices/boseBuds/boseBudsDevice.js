@@ -606,6 +606,28 @@ export const BoseBudsDevice = GObject.registerClass({
         this._setCurrentAudioMode(mode.index);
     }
 
+    _updateUIToggles() {
+        const modes = this._audioModes;
+        const presets = Object.values(this._modelData.audioModes.presets);
+
+        const selected = modes.filter(mode => mode.ui);
+
+        if (selected.length < 2) {
+            for (const preset of presets) {
+                if (selected.length >= 2)
+                    break;
+
+                const mode = modes.find(m => m.index === preset.index);
+
+                if (mode && !mode.ui) {
+                    mode.ui = true;
+                    selected.push(mode);
+                }
+            }
+        }
+        this._setupAudioModeToggle();
+    }
+
     updateAudioModes(audioModes) {
         this._audioModes = audioModes.map(mode => {
             const current = this._audioModes.find(m => m.index === mode.index);
@@ -613,8 +635,8 @@ export const BoseBudsDevice = GObject.registerClass({
             return {...mode, ui: current?.ui ?? false};
         });
 
+        this._updateUIToggles();
         this._devInfo?.updateUI('modes', this._audioModes);
-        this._setupAudioModeToggle();
     }
 
     updateAudioMode(mode) {
@@ -622,6 +644,7 @@ export const BoseBudsDevice = GObject.registerClass({
 
         if (index === -1) {
             this._audioModes.push({...mode, ui: false});
+            this._updateUIToggles();
             this._devInfo?.updateUI('modes', this._audioModes);
             return;
         }
@@ -643,8 +666,8 @@ export const BoseBudsDevice = GObject.registerClass({
 
         if (!areModesEqual(current, mode)) {
             this._audioModes[index] = {...mode, ui: current.ui ?? false};
+            this._updateUIToggles();
             this._devInfo?.updateUI('modes', this._audioModes);
-            this._setupAudioModeToggle();
         }
     }
 
