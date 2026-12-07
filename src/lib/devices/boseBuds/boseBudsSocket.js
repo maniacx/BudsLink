@@ -918,7 +918,7 @@ export const BoseBudsSocket = GObject.registerClass({
 
     _getAudioModes(idx) {
         const loginfo = 'Get AudioModes';
-        const payload = idx;
+        const payload = [idx];
         this._encode(CommandType.AUDIOMODE_CONFIG, Operator.GET, loginfo, payload);
     }
 
