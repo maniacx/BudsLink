@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: BudsLink\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-20 13:13-0600\n"
-"PO-Revision-Date: 2026-11-01 03:54+0000\n"
+"PO-Revision-Date: 2026-12-08 13:51+0000\n"
 "Last-Translator: Yudong An <ayd@immiq.top>\n"
 "Language-Team: none\n"
 "Language: zh_CN\n"
@@ -1723,7 +1723,7 @@ msgstr "声道平衡"
 
 #: src/preferences/devices/galaxyBuds/configureWindow.js:311
 msgid "Left"
-msgstr "左"
+msgstr "左侧"
 
 #: src/preferences/devices/galaxyBuds/configureWindow.js:312
 msgid "Center"
@@ -1732,7 +1732,7 @@ msgstr "居中"
 #: src/preferences/devices/galaxyBuds/configureWindow.js:313
 #: src/preferences/widgets/earTipFitTestRow.js:122
 msgid "Right"
-msgstr "右"
+msgstr "右侧"
 
 #: src/preferences/devices/galaxyBuds/configureWindow.js:331
 msgid "Earbuds Controls"
@@ -3117,7 +3117,7 @@ msgstr "后台运行"
 
 #: src/lib/widgets/settingsButton.js:100
 msgid "BudsLink Companion"
-msgstr "BudsLink Companion"
+msgstr "BudsLink 伴侣应用"
 
 #: src/lib/widgets/settingsButton.js:107
 msgid "About BudsLink"
