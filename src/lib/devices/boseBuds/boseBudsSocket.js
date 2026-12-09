@@ -228,7 +228,7 @@ export const BoseBudsSocket = GObject.registerClass({
             }
 
             case CommandType.AUDIOMODE_RESTORE: {
-                if (this._modelData.audioModes && isResult)
+                if (this._modelData.audioModes && isStatus)
                     this._parseRestoreAudioMode(msg.payload);
                 break;
             }
