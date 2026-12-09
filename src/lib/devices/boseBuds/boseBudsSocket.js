@@ -43,7 +43,7 @@ export const BoseBudsSocket = GObject.registerClass({
         };
         this._audioModeProcessing = false;
         this._audioModes = [];
-        this._ignoreNextModeUpdate = false;
+        this._ignoreNextGetMode = false;
 
         this.startSocket();
     }
@@ -742,6 +742,7 @@ export const BoseBudsSocket = GObject.registerClass({
         if (payload.length < 1)
             return;
 
+        this._ignoreNextGetMode = false;
         this._log.info('Parse AudioMode Current');
         const modeIndex = payload[0];
         this._callbacks?.updateAudioModeCurrent?.(modeIndex);
@@ -749,6 +750,7 @@ export const BoseBudsSocket = GObject.registerClass({
 
     setCurrentAudioMode(modeIndex) {
         const loginfo = 'Set AudioMode Current';
+        this._ignoreNextGetMode = true;
         const playVoicePrompt = this._modelData.audioModes.announceModeChange ?? false;
         const payload = [modeIndex, playVoicePrompt ? 0x01 : 0x00];
         this._encode(CommandType.AUDIOMODE_CURRENT, Operator.START, loginfo, payload);
@@ -863,10 +865,12 @@ export const BoseBudsSocket = GObject.registerClass({
             anc: payload.length >= 48 ? payload[47] : 0,
         };
 
-        if (this._audioModeProcessing)
+        if (this._audioModeProcessing) {
             this._audioModes.push(config);
-        else
+        } else {
             this._callbacks?.updateAudioMode?.(config);
+            this._ignoreNextGetMode = false;
+        }
     }
 
     setAudioMode(mode) {
@@ -900,7 +904,7 @@ export const BoseBudsSocket = GObject.registerClass({
             payload.push(mode.anc ? 1 : 0);
 
         const loginfo = 'Set AudioMode';
-        this._ignoreNextModeUpdate = true;
+        this._ignoreNextGetMode = true;
 
         this._encode(CommandType.AUDIOMODE_CONFIG, Operator.SETGET, loginfo, payload);
     }
