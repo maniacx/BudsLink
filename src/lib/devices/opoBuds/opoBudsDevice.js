@@ -874,7 +874,7 @@ export const OpoBudsDevice = GObject.registerClass({
                 if (index >= 0)
                     selected = entries[index].selected;
 
-                if (action === 'select')
+                if (action === 'add' || action === 'select')
                     selected = true;
 
                 const entry = {...data, eqId, selected};
@@ -884,11 +884,9 @@ export const OpoBudsDevice = GObject.registerClass({
                 else
                     entries.push(entry);
 
-                if (action === 'select') {
+                if (selected) {
                     for (const item of entries)
                         item.selected = item.eqId === eqId;
-
-                    this._devInfo.updateUI('eq-preset', eqId);
                 }
 
                 break;
@@ -901,6 +899,7 @@ export const OpoBudsDevice = GObject.registerClass({
         }
 
         this._devInfo.updateUI('custom-eq-list', entries);
+        this._devInfo.updateUI('eq-preset', eqId);
     }
 
     _setCustomEq() {
