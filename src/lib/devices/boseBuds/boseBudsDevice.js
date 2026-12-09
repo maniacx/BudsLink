@@ -445,7 +445,7 @@ export const BoseBudsDevice = GObject.registerClass({
 
         this.dataHandler?.setConfig(this._config);
 
-        this.updateAudioModeCurrent(this._currentAudioMode, true);
+        this.updateAudioModeCurrent(this._currentAudioMode);
     }
 
     _addCNC() {
@@ -715,16 +715,14 @@ export const BoseBudsDevice = GObject.registerClass({
             this._setupAudioModeToggle();
     }
 
-    updateAudioModeCurrent(index, uiUpdate = false) {
+    updateAudioModeCurrent(index) {
         this._log.info(`updateAudioModeCurrent index: ${index}`);
 
         const mode = this._audioModes.find(m => m.index === index);
         const text = mode?.name ?? '';
 
-        if (!uiUpdate && this._currentAudioMode !== index) {
-            this._currentAudioMode = index;
-            this._devInfo?.updateUI('current-mode', index);
-        }
+        this._currentAudioMode = index;
+        this._devInfo?.updateUI('current-mode', index);
 
         const toggleIndex = this._toggle1AudioModeMap?.get(index) ?? 0;
 
@@ -747,7 +745,7 @@ export const BoseBudsDevice = GObject.registerClass({
     _setCurAudioMode() {
         this._currentAudioMode = this._devInfo.getValue('current-mode');
         this._setCurrentAudioMode(this._currentAudioMode);
-        this.updateAudioModeCurrent(this._currentAudioMode, true);
+        this.updateAudioModeCurrent(this._currentAudioMode);
     }
 
     _setCurrentAudioMode(index) {
