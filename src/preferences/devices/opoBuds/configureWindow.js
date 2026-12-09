@@ -323,14 +323,6 @@ export const ConfigureWindow = GObject.registerClass({
         this._formatEqLabel = formatLabel;
 
         const {options, values} = this._buildEqOptions();
-        const customIds = (this._devInfo.getValue('custom-eq-list') ?? []).map(e => e.eqId);
-
-        const customEqButton = this._modelData.customEqSupport && customIds.length > 0 ? {
-            hasButton: true,
-            buttonIcon: 'bbm-eq-symbolic',
-            buttonTooltip: _('Custom Equalizer'),
-            buttonVisibleFor: customIds,
-        } : {};
 
         this._eqPresetDropdown = new DropDownRowWidget({
             title: _('Equalizer Preset'),
@@ -338,7 +330,6 @@ export const ConfigureWindow = GObject.registerClass({
             options,
             values,
             initialValue: this._devInfo.getValue('eq-preset') ?? values[0],
-            ...customEqButton,
         });
 
         this._eqPresetDropdown.connect('notify::selected-item', () => {
@@ -390,12 +381,7 @@ export const ConfigureWindow = GObject.registerClass({
             return;
 
         const {options, values} = this._buildEqOptions();
-        const customIds = (this._devInfo.getValue('custom-eq-list') ?? []).map(e => e.eqId);
-        const buttonVisibleFor = this._modelData.customEqSupport ? customIds : [];
-
-        this._eqPresetDropdown.updateList(
-            options, values, this._devInfo.getValue('eq-preset'), buttonVisibleFor
-        );
+        this._eqPresetDropdown.updateList(options, values);
 
         if (this._modelData.customEqSupport)
             this._syncCustomEqRows();
