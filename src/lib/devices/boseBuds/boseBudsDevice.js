@@ -631,7 +631,7 @@ export const BoseBudsDevice = GObject.registerClass({
     updateAudioModes(audioModes) {
         this._audioModes = audioModes.map(mode => {
             const current = this._audioModes.find(m => m.index === mode.index);
-            return {...mode, ui: mode.editable && !mode.added ? false : current?.ui ?? false};
+            return {...mode, ui: mode.id === 0 ? false : current.ui ?? false};
         });
 
         this._updateUIToggles();
@@ -665,7 +665,7 @@ export const BoseBudsDevice = GObject.registerClass({
 
         if (!areModesEqual(current, mode)) {
             this._audioModes[index] = {
-                ...mode, ui: mode.editable && !mode.added ? false : current.ui ?? false,
+                ...mode, ui: mode.id === 0 ? false : current.ui ?? false,
             };
             this._updateUIToggles();
             this._devInfo?.updateUI('modes', this._audioModes);
