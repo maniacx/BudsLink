@@ -30,8 +30,8 @@ import XiaomiBuds4Pro from './deviceConfigs/XiaomiBuds4Pro.js';
 import XiaomiBuds5 from './deviceConfigs/XiaomiBuds5.js';
 import XiaomiBuds5Pro from './deviceConfigs/XiaomiBuds5Pro.js';
 import XiaomiBuds6 from './deviceConfigs/XiaomiBuds6.js';
-import XiaomiOpenWear from './deviceConfigs/XiaomiOpenWear.js';
-import XiaomiOpenWearPro from './deviceConfigs/XiaomiOpenWearPro.js';
+import XiaomiOpenWearStereo from './deviceConfigs/XiaomiOpenWearStereo.js';
+import XiaomiOpenWearStereoPro from './deviceConfigs/XiaomiOpenWearStereoPro.js';
 
 export const RedmiBudsModelList = [
     FlipBudsPro,
@@ -64,8 +64,8 @@ export const RedmiBudsModelList = [
     XiaomiBuds5,
     XiaomiBuds5Pro,
     XiaomiBuds6,
-    XiaomiOpenWear,
-    XiaomiOpenWearPro,
+    XiaomiOpenWearStereo,
+    XiaomiOpenWearStereoPro,
 ];
 
 export const MessageType = {
