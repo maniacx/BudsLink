@@ -213,6 +213,7 @@ export const BudsLinkApplication = GObject.registerClass({
             application: this,
             default_width: 350,
             default_height: 780,
+            title: _('BudsLink'),
         });
 
         this._window.connect('close-request', () => {
