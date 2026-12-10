@@ -43,6 +43,9 @@ export const BoseBudsSocket = GObject.registerClass({
         };
         this._audioModeProcessing = false;
         this._audioModes = [];
+        this._audioModeGetTimeouts = new Map();
+        this._ignoreNextGetMode = false;
+        this._ignoreNextGetModeTimeout = 0;
 
         this.startSocket();
     }
@@ -227,7 +230,7 @@ export const BoseBudsSocket = GObject.registerClass({
             }
 
             case CommandType.AUDIOMODE_RESTORE: {
-                if (this._modelData.audioModes && isResult)
+                if (this._modelData.audioModes && isStatus)
                     this._parseRestoreAudioMode(msg.payload);
                 break;
             }
@@ -247,6 +250,12 @@ export const BoseBudsSocket = GObject.registerClass({
             case CommandType.AUDIOMODE_CONFIG: {
                 if (this._modelData.audioModes && isStatus)
                     this._parseAudioMode(msg.payload);
+                break;
+            }
+
+            case CommandType.AUDIOMODE_DEFAULT: {
+                if (this._modelData.audioModes && isStatus)
+                    this._parseModeUpdate(msg.payload);
                 break;
             }
 
@@ -744,6 +753,7 @@ export const BoseBudsSocket = GObject.registerClass({
         const loginfo = 'Set AudioMode Current';
         const playVoicePrompt = this._modelData.audioModes.announceModeChange ?? false;
         const payload = [modeIndex, playVoicePrompt ? 0x01 : 0x00];
+        this._ignoreNextGetModeForTimeout();
         this._encode(CommandType.AUDIOMODE_CURRENT, Operator.START, loginfo, payload);
     }
 
@@ -805,6 +815,7 @@ export const BoseBudsSocket = GObject.registerClass({
             payload[byteIndex] |= 1 << mode % 8;
         }
 
+        this._ignoreNextGetModeForTimeout();
         this._encode(CommandType.AUDIOMODE_FAV, Operator.SETGET, loginfo, payload);
     }
 
@@ -893,7 +904,54 @@ export const BoseBudsSocket = GObject.registerClass({
             payload.push(mode.anc ? 1 : 0);
 
         const loginfo = 'Set AudioMode';
+        this._ignoreNextGetModeForTimeout();
+
         this._encode(CommandType.AUDIOMODE_CONFIG, Operator.SETGET, loginfo, payload);
+    }
+
+    _parseModeUpdate(payload) {
+        if (payload.length < 1)
+            return;
+
+        if (this._ignoreNextGetMode || this._audioModeProcessing)
+            return;
+
+        const modeIdx = payload[0];
+        this._scheduleAudioModeGet(modeIdx);
+    }
+
+    _getAudioModes(idx) {
+        const loginfo = 'Get AudioModes';
+        const payload = [idx];
+        this._encode(CommandType.AUDIOMODE_CONFIG, Operator.GET, loginfo, payload);
+    }
+
+    _ignoreNextGetModeForTimeout() {
+        this._ignoreNextGetMode = true;
+
+        if (this._ignoreNextGetModeTimeout)
+            GLib.Source.remove(this._ignoreNextGetModeTimeout);
+
+        this._ignoreNextGetModeTimeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+            this._ignoreNextGetMode = false;
+            this._ignoreNextGetModeTimeout = 0;
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _scheduleAudioModeGet(idx) {
+        const timeoutId = this._audioModeGetTimeouts.get(idx);
+
+        if (timeoutId)
+            GLib.Source.remove(timeoutId);
+
+        const newTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+            this._audioModeGetTimeouts.delete(idx);
+            this._getAudioModes(idx);
+            return GLib.SOURCE_REMOVE;
+        });
+
+        this._audioModeGetTimeouts.set(idx, newTimeoutId);
     }
 
     _getCnc() {
@@ -1316,6 +1374,15 @@ export const BoseBudsSocket = GObject.registerClass({
     }
 
     destroy() {
+        for (const timeoutId of this._audioModeGetTimeouts.values())
+            GLib.Source.remove(timeoutId);
+
+        this._audioModeGetTimeouts.clear();
+
+        if (this._ignoreNextGetModeTimeout)
+            GLib.Source.remove(this._ignoreNextGetModeTimeout);
+        this._ignoreNextGetModeTimeout = 0;
+
         super.destroy?.();
     }
 });
