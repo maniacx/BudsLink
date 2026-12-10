@@ -1,21 +1,20 @@
 'use strict';
 
 export default {
-    name: 'Xiaomi Open Wear Pro',
+    name: 'Xiaomi OpenWear Stereo Pro',
     id: {
         vid: [0x2717],
-        pid: [0x507F, 0x5080],
+        pid: [0x507F, 0x5080, 0x50d7],
     },
 
     batteryMutiple: true,
     batteryCase: true,
-    /*
     eqPreset: {
         balanced: 0x15,
         harman: 0x0E,
         harmanmaster: 0x0F,
-        treble: 0x06,
         voice: 0x01,
+        treble: 0x06,
     },
 
     dualConnection: true,
@@ -37,46 +36,46 @@ export default {
                 type: 'tap',
                 actions: {
                     'no-action': 0x08,
-                    'play-pause': 0x01,
                     'skip-back': 0x02,
                     'skip-forward': 0x03,
                     'volume-up': 0x04,
                     'volume-down': 0x05,
-                    'take-photo': 0x09,
+                    'play-pause': 0x01,
                 },
             },
             'double': {
                 type: 'tap',
                 actions: {
                     'no-action': 0x08,
-                    'play-pause': 0x01,
                     'skip-back': 0x02,
                     'skip-forward': 0x03,
                     'volume-up': 0x04,
                     'volume-down': 0x05,
+                    'play-pause': 0x01,
                 },
             },
             'triple': {
                 type: 'tap',
                 actions: {
                     'no-action': 0x08,
-                    'play-pause': 0x01,
                     'skip-back': 0x02,
                     'skip-forward': 0x03,
                     'volume-up': 0x04,
                     'volume-down': 0x05,
+                    'play-pause': 0x01,
+                    'record-audio': 0x0a,
                 },
             },
             'action-hold': {
                 type: 'press',
                 actions: {
-                    'voice-assistant': 0x08,
-                    'take-photo': 0x09,
+                    'no-action': 0x08,
+                    'voice-assistant': 0x00,
+                    'record-audio': 0x0a,
                 },
             },
         },
     },
-*/
     albumArtIcon: 'earbuds-wingtip2',
     budsIcon: 'earbuds-wingtip2',
     case: 'case-oval',

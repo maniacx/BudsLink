@@ -1,10 +1,10 @@
 'use strict';
 
 export default {
-    name: 'Xiaomi open Wear',
+    name: 'Xiaomi OpenWear Stereo',
     id: {
         vid: [0x2717],
-        pid: [0x50B8, 0x50D7],
+        pid: [0x50B8],
     },
 
     batteryMutiple: true,

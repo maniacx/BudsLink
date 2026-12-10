@@ -184,8 +184,8 @@
         <file>lib/devices/redmiBuds/deviceConfigs/XiaomiBuds5.js</file>
         <file>lib/devices/redmiBuds/deviceConfigs/XiaomiBuds5Pro.js</file>
         <file>lib/devices/redmiBuds/deviceConfigs/XiaomiBuds6.js</file>
-        <file>lib/devices/redmiBuds/deviceConfigs/XiaomiOpenWear.js</file>
-        <file>lib/devices/redmiBuds/deviceConfigs/XiaomiOpenWearPro.js</file>
+        <file>lib/devices/redmiBuds/deviceConfigs/XiaomiOpenWearStereo.js</file>
+        <file>lib/devices/redmiBuds/deviceConfigs/XiaomiOpenWearStereoPro.js</file>
         <file>preferences/devices/redmiBuds/configureWindow.js</file>
 
         <file>lib/devices/senhBuds/senhBudsConfig.js</file>

@@ -638,6 +638,9 @@ export const ConfigureWindow = GObject.registerClass({
             case 'take-photo':
                 return _('Take Photo');
 
+            case 'record-audio':
+                return _('Record Audio');
+
             default:
                 return action;
         }
