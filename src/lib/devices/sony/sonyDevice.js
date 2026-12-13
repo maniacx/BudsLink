@@ -1,14 +1,12 @@
 'use strict';
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
 import {createLogger, getDeviceIdentifier} from '../logger.js';
 import {getBluezDeviceProxy} from '../../bluezDeviceProxy.js';
-import {
-    buds2to1BatteryLevel, validateProperties, launchConfigureWindow, isArrayEqual
-} from '../deviceUtils.js';
+import {buds2to1BatteryLevel} from '../deviceUtils.js';
+import {DeviceInfo} from '../../deviceInfo.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {SonySocketV1} from './sonySocketV1.js';
 import {SonySocketV2} from './sonySocketV2.js';
@@ -17,6 +15,8 @@ import {
     AudioCodec, DseeType
 } from './sonyConfig.js';
 import {BtDeviceState, DeviceManagementAction} from '../commonEmuns.js';
+
+import {ConfigureWindow} from '../../../preferences/devices/sony/configureWindow.js';
 
 const SonyUUIDv1 = '96cc203e-5068-46ad-b32d-e316f5e069ba';
 const SonyUUIDv2 = '956c7b26-d49a-4ba8-b03f-b17d393cb6e2';
@@ -58,7 +58,7 @@ export const SonyDevice = GObject.registerClass({
         this.updateDeviceMapCb = updateDeviceMapCb;
         this._usesProtocolV2 = false;
         this._ignoreGsettingsChange = false;
-        this._deviceInfo = [];
+        this._deviceListInfo = [];
         this._pendingBTOperations = new Map();
 
         this._initialize(profileManager);
@@ -67,15 +67,13 @@ export const SonyDevice = GObject.registerClass({
     _initialize(profileManager) {
         this._bluezDeviceProxy = getBluezDeviceProxy(this._devicePath);
         const uuids = this._bluezDeviceProxy.UUIDs;
-        const name = this._bluezDeviceProxy.Name;
         const modalias = this._bluezDeviceProxy.Modalias;
 
         if (uuids.includes(SonyUUIDv2))
             this._usesProtocolV2 = true;
 
         const modelData = SonyConfiguration.find(model =>
-            model.modaliasPrefix && modalias.includes(model.modaliasPrefix) ||
-            model.pattern && model.pattern.test(name)
+            model.modaliasPrefix && modalias.includes(model.modaliasPrefix)
         );
 
         if (!modelData)
@@ -90,6 +88,7 @@ export const SonyDevice = GObject.registerClass({
         this._ambientLevel = 10;
         this._naMode = true;
         this._naSensitivity = AutoAsmSensitivity.STANDARD;
+        this._fwVersion = '';
 
         this._callbacks = {
             updateFirmwareVersion: this.updateFirmwareVersion.bind(this),
@@ -152,14 +151,8 @@ export const SonyDevice = GObject.registerClass({
         this._hasRoutingControl = modelData.dualConnection?.hasRoutingControl ?? false;
         this._hasActiveFix = modelData.dualConnection?.hasActiveFix ?? false;
 
-        this._config.commonIcon = modelData.budsIcon;
-        this._config.albumArtIcon = modelData.albumArtIcon;
+        this._modelData = modelData;
         this._config.showSettingsButton = true;
-
-        this._commonIcon = modelData.budsIcon;
-
-        if (this._batteryCaseSupported)
-            this._caseIcon = `${modelData.case}`;
 
         if (this._ambientSoundControlSupported) {
             this._config.toggle1Title = _('Noise Control');
@@ -203,20 +196,7 @@ export const SonyDevice = GObject.registerClass({
         const bandCount = this._equalizerTenBandsSupported ? 10 : 6;
         const initialCustomEqValues = Array(bandCount).fill(0);
 
-        this._createDefaultSettings(modelData.name, initialCustomEqValues);
-
-        const devicesList = this._settings.get_strv('sony-list').map(JSON.parse);
-
-        if (devicesList.length === 0 ||
-                !devicesList.some(device => device.path === this._devicePath)) {
-            this._addPropsToSettings(devicesList);
-        } else {
-            validateProperties(this._settings, 'sony-list', devicesList,
-                this._defaultsDeviceSettings, this._devicePath);
-        }
-
-        this._updateInitialValues();
-        this._monitorSonyListGsettings();
+        this._initializeDeviceInfo(modelData.name, initialCustomEqValues);
         this._updateIcons();
 
         const type = this._usesProtocolV2 ? DeviceTypeSonyV2 : DeviceTypeSonyV1;
@@ -233,373 +213,153 @@ export const SonyDevice = GObject.registerClass({
         );
     }
 
-    _updateIcons() {
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
-
-        this._config.battery1ShowOnDisconnect = true;
-        if (this._batteryDualSupported) {
-            this._config.battery2ShowOnDisconnect = true;
-            this._config.battery1Icon = `${this._commonIcon}-left`;
-            this._config.battery2Icon = `${this._commonIcon}-right`;
-        } else {
-            this._config.battery1Icon = this._commonIcon;
-        }
+    _initializeDeviceInfo() {
+        const features = [
+            {key: 'alias', default: this._alias, persist: true},
+            {key: 'icon', default: this._modelData.budsIcon, persist: true},
+            {key: 'fw-version', default: this._fwVersion, persist: true},
+        ];
 
         if (this._batteryCaseSupported)
-            this._config.battery3Icon = this._caseIcon;
-
-        this.dataHandler?.setConfig(this._config);
-    }
-
-    _createDefaultSettings(name, initialCustomEqValues) {
-        this._defaultsDeviceSettings = {
-            path: this._devicePath,
-            name,
-            alias: this._alias,
-            icon: this._commonIcon,
-            'fw-version': '',
-
-            ...this._batteryCaseSupported && {
-                'case': this._caseIcon,
-            },
-
-            ...this._speakToChatConfigSupported && {
-                's2c-sensitivity': 0,
-                's2c-duration': 0,
-            },
-
-            ...this._listeningModeSupported && {
-                'bgm-mode': 1,
-                'bgm-distance': 0,
-            },
-
-            ...(this._equalizerSixBandsSupported || this._equalizerTenBandsSupported) && {
-                'eq-preset': 0,
-                'eq-custom': initialCustomEqValues,
-            },
-
-            ...this._audioUpsamplingSupported && {
-                'dsee': 0,
-            },
-
-            ...this._buttonModesLeftRight && {
-                'btn-left': 0,
-                'btn-right': 0,
-            },
-
-            ...this._ambientSoundControlButtonMode && {
-                'amb-btn-mode': 1,
-            },
-
-            ...this._voiceNotificationsSupported && {
-                'voice-noti': true,
-            },
-
-            ...this._voiceNotificationsVolumeSupported && {
-                'voice-vol': 0,
-            },
-
-            ...this._pauseWhenTakenOffSupported && {
-                'pause-takeoff': true,
-            },
-
-            ...this._automaticPowerOffWhenTakenOffSupported && {
-                'auto-power': true,
-            },
-
-            ...this._automaticPowerOffByTimeSupported && {
-                'auto-power-time': 0,
-            },
-
-            ...this._dualConnection && {
-                'dev-mgmt': [],
-                'pairing-mode': false,
-                'dev-mgmt-action': {seq: 0, action: 0, id: ''},
-            },
-
-            ...(this._hasRoutingIndicator || this._hasRoutingControl) && {
-                'active-dev': '',
-            },
-
-            ...this._hasActiveFix && {
-                'active-fix': false,
-            },
-        };
-    }
-
-    _addPropsToSettings(devicesList) {
-        devicesList.push(this._defaultsDeviceSettings);
-        this._settings.set_strv('sony-list', devicesList.map(JSON.stringify));
-    }
-
-    _updateInitialValues() {
-        const devicesList = this._settings.get_strv('sony-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        this._commonIcon = this._settingsItems['icon'];
-
-        if (this._batteryCaseSupported)
-            this._caseIcon = this._settingsItems['case'];
+            features.push({key: 'case', default: this._modelData.case, persist: true});
 
         if (this._speakToChatConfigSupported) {
-            this._speak2ChatSensitivity = this._settingsItems['s2c-sensitivity'];
-            this._speak2ChatTimeout = this._settingsItems['s2c-duration'];
+            features.push({key: 's2c-sensitivity', default: 0, persist: true});
+            features.push({key: 's2c-duration', default: 0, persist: true});
         }
 
         if (this._listeningModeSupported) {
-            this._bgmMode = this._settingsItems['bgm-mode'];
-            this._bgmDistance = this._settingsItems['bgm-distance'];
+            features.push({key: 'bgm-mode', default: 1, persist: true});
+            features.push({key: 'bgm-distance', default: 0, persist: true});
         }
 
         if (this._equalizerSixBandsSupported || this._equalizerTenBandsSupported) {
-            this._eqPreset = this._settingsItems['eq-preset'];
-            this._eqCustom = this._settingsItems['eq-custom'];
+            const bandCount = this._equalizerTenBandsSupported ? 10 : 6;
+            const initialCustomEqValues = Array(bandCount).fill(0);
+            features.push({key: 'eq-preset', default: 0, persist: true});
+            features.push({key: 'eq-custom', default: initialCustomEqValues, persist: true});
         }
 
         if (this._audioUpsamplingSupported)
-            this._audioUpsampling = this._settingsItems['dsee'];
-
+            features.push({key: 'dsee', default: 0, persist: true});
 
         if (this._buttonModesLeftRight) {
-            this._btnLeft = this._settingsItems['btn-left'];
-            this._btnRight = this._settingsItems['btn-right'];
+            features.push({key: 'btn-left', default: 0, persist: true});
+            features.push({key: 'btn-right', default: 0, persist: true});
         }
 
         if (this._ambientSoundControlButtonMode)
-            this._ambientButtonMode = this._settingsItems['amb-btn-mode'];
-
+            features.push({key: 'amb-btn-mode', default: 1, persist: true});
 
         if (this._voiceNotificationsSupported)
-            this._voiceNoti = this._settingsItems['voice-noti'];
-
+            features.push({key: 'voice-noti', default: true, persist: true});
 
         if (this._voiceNotificationsVolumeSupported)
-            this._voiceVolume = this._settingsItems['voice-vol'];
-
+            features.push({key: 'voice-vol', default: 0, persist: true});
 
         if (this._pauseWhenTakenOffSupported)
-            this._pauseWhenTakenOff = this._settingsItems['pause-takeoff'];
-
+            features.push({key: 'pause-takeoff', default: true, persist: true});
 
         if (this._automaticPowerOffWhenTakenOffSupported)
-            this._autoPowerOff = this._settingsItems['auto-power'];
-
+            features.push({key: 'auto-power', default: true, persist: true});
 
         if (this._automaticPowerOffByTimeSupported)
-            this._autoPowerOffTime = this._settingsItems['auto-power-time'];
+            features.push({key: 'auto-power-time', default: 0, persist: true});
 
         if (this._dualConnection) {
-            this._pairingMode = this._settingsItems['pairing-mode'];
-            this._devMgmtAction = this._settingsItems['dev-mgmt-action'];
-
-            if (this._hasRoutingIndicator || this._hasRoutingControl) {
-                this._activeDevice = this._settingsItems['active-dev'];
-                if (this._hasActiveFix)
-                    this._activeDeviceFixed = this._settingsItems['active-fix'];
-            }
-        }
-    }
-
-    _updateGsettingsProps() {
-        const devicesList = this._settings.get_strv('sony-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        const icon = this._settingsItems['icon'];
-        if (this._commonIcon !== icon) {
-            this._commonIcon = icon;
-            this._updateIcons();
+            features.push({key: 'dev-mgmt', default: [], persist: true});
+            features.push({key: 'pairing-mode', default: false, persist: true});
+            features.push({key: 'dev-mgmt-action', default: {action: 0, id: ''}, relay: true});
         }
 
-        if (this._batteryCaseSupported) {
-            const caseIcon = this._settingsItems['case'];
-            if (this._caseIcon !== caseIcon) {
-                this._caseIcon = caseIcon;
-                this._updateIcons();
-            }
-        }
+        if (this._hasRoutingIndicator || this._hasRoutingControl)
+            features.push({key: 'active-dev', default: '', persist: true});
 
-        if (this._speakToChatConfigSupported) {
-            const sensitivity = this._settingsItems['s2c-sensitivity'];
-            if (this._speak2ChatSensitivity !== sensitivity) {
-                this._speak2ChatSensitivity = sensitivity;
-                this._setSpeakToChatConfig();
-            }
-        }
+        if (this._hasActiveFix)
+            features.push({key: 'active-fix', default: false, persist: true});
 
-        if (this._speakToChatConfigSupported) {
-            const timeout = this._settingsItems['s2c-duration'];
-            if (this._speak2ChatTimeout !== timeout) {
-                this._speak2ChatTimeout = timeout;
-                this._setSpeakToChatConfig();
-            }
-        }
+        this._devInfo = new DeviceInfo({
+            settings: this._settings,
+            settingsKey: 'sony-list',
+            devicePath: this._devicePath,
+            features,
+        });
 
-        if (this._listeningModeSupported) {
-            const bgmMode = this._settingsItems['bgm-mode'];
-            if (this._bgmMode !== bgmMode) {
-                this._bgmMode = bgmMode;
-                this._setBgmMode();
-            }
+        if (this._alias)
+            this._devInfo.updateUI('alias', this._alias);
 
-            const bgmDistance = this._settingsItems['bgm-distance'];
-            if (this._bgmDistance !== bgmDistance) {
-                this._bgmDistance = bgmDistance;
-                this._setBgmMode();
-            }
-        }
+        if (this._fwVersion)
+            this._devInfo.updateUI('fw-version', this._fwVersion);
 
-        if (this._equalizerSixBandsSupported || this._equalizerTenBandsSupported) {
-            const preset = this._settingsItems['eq-preset'];
-            if (this._eqPreset !== preset) {
-                this._eqPreset = preset;
-                this._setEqualizerPreset();
-            }
+        this._audioUpsampling = this._devInfo.getValue('dsee');
 
-            const customBands = this._settingsItems['eq-custom'];
-            if (!this._eqCustom || !isArrayEqual(customBands, this._eqCustom)) {
-                this._eqCustom = customBands;
-                this._setEqualizerCustomBands();
-            }
-        }
+        const featureCallbacks = {
+            'icon': () => this._updateIcons(),
+            'case': () => this._updateIcons(),
+            's2c-sensitivity': () => this._setSpeakToChatConfig(),
+            's2c-duration': () => this._setSpeakToChatConfig(),
+            'bgm-mode': () => this._setBgmMode(),
+            'bgm-distance': () => this._setBgmMode(),
+            'eq-preset': () => this._setEqualizerPreset(),
+            'eq-custom': () => this._setEqualizerCustomBands(),
+            'dsee': () => this._setAudioUpsampling(),
+            'btn-left': () => this._setButtonModes(),
+            'btn-right': () => this._setButtonModes(),
+            'amb-btn-mode': () => this._setAmbientButtonMode(),
+            'voice-noti': () => this._setVoiceNotifications(),
+            'voice-vol': () => this._setVoiceNotificationsVolume(),
+            'pause-takeoff': () => this._setPauseWhenTakenOff(),
+            'auto-power': () => this._setAutoPowerOff(),
+            'auto-power-time': () => this._setAutoPowerOff(),
+            'pairing-mode': () => this._setPairingMode(),
+            'active-fix': () => this._setSourceSwitchFixed(),
+            'dev-mgmt-action': () => {
+                const action = this._devInfo.getValue('dev-mgmt-action');
 
-        if (this._audioUpsamplingSupported) {
-            const dsee = this._settingsItems['dsee'];
-            if (this._audioUpsampling !== dsee) {
-                this._audioUpsampling = dsee;
-                this._setAudioUpsampling();
-            }
-        }
-
-        if (this._buttonModesLeftRight) {
-            const btnLeft = this._settingsItems['btn-left'];
-            const btnRight = this._settingsItems['btn-right'];
-            if (this._btnLeft !== btnLeft || this._btnRight !== btnRight) {
-                this._btnLeft = btnLeft;
-                this._btnRight = btnRight;
-                this._setButtonModes();
-            }
-        }
-
-        if (this._ambientSoundControlButtonMode) {
-            const ambBtnMode = this._settingsItems['amb-btn-mode'];
-            if (this._ambientButtonMode !== ambBtnMode) {
-                this._ambientButtonMode = ambBtnMode;
-                this._setAmbientButtonMode();
-            }
-        }
-
-        if (this._voiceNotificationsSupported) {
-            const noti = this._settingsItems['voice-noti'];
-            if (this._voiceNoti !== noti) {
-                this._voiceNoti = noti;
-                this._setVoiceNotifications();
-            }
-        }
-
-        if (this._voiceNotificationsVolumeSupported) {
-            const notiVol = this._settingsItems['voice-vol'];
-            if (this._voiceVolume !== notiVol) {
-                this._voiceVolume = notiVol;
-                this._setVoiceNotificationsVolume();
-            }
-        }
-
-
-        if (this._pauseWhenTakenOffSupported) {
-            const pause = this._settingsItems['pause-takeoff'];
-            if (this._pauseWhenTakenOff !== pause) {
-                this._pauseWhenTakenOff = pause;
-                this._setPauseWhenTakenOff();
-            }
-        }
-
-        if (this._automaticPowerOffWhenTakenOffSupported) {
-            const autoPower = this._settingsItems['auto-power'];
-            if (this._autoPowerOff !== autoPower) {
-                this._autoPowerOff = autoPower;
-                this._setAutoPowerOff();
-            }
-        }
-
-        if (this._automaticPowerOffByTimeSupported) {
-            const autoPowerTime = this._settingsItems['auto-power-time'];
-            if (this._autoPowerOffTime !== autoPowerTime) {
-                this._autoPowerOffTime = autoPowerTime;
-                this._setAutoPowerOff();
-            }
-        }
-
-        if (this._dualConnection) {
-            const pairingMode = this._settingsItems['pairing-mode'];
-            if (this._pairingMode !== pairingMode) {
-                this._pairingMode = pairingMode;
-                this._setPairingMode(pairingMode);
-            }
-
-            if (this._hasActiveFix) {
-                const activeFixed = this._settingsItems['active-fix'];
-                if (this._activeDeviceFixed !== activeFixed) {
-                    this._activeDeviceFixed = activeFixed;
-                    this._setSourceSwitchFixed(activeFixed);
-                }
-            }
-
-            const devMgmtAction = this._settingsItems['dev-mgmt-action'];
-            if (this._devMgmtAction.seq !== devMgmtAction.seq) {
-                this._devMgmtAction = devMgmtAction;
-
-                switch (devMgmtAction.action) {
+                switch (action.action) {
                     case DeviceManagementAction.Connect:
-                        this._connectBTDevice(devMgmtAction.id);
+                        this._connectBTDevice(action.id);
                         break;
 
                     case DeviceManagementAction.Disconnect:
-                        this._disconnectBTDevice(devMgmtAction.id);
+                        this._disconnectBTDevice(action.id);
                         break;
 
                     case DeviceManagementAction.Remove:
-                        this._removeBTDevice(devMgmtAction.id);
+                        this._removeBTDevice(action.id);
                         break;
 
                     case DeviceManagementAction.Routing:
                         if (this._hasRoutingControl)
-                            this._setRoutingBTDevice(devMgmtAction.id);
+                            this._setRoutingBTDevice(action.id);
                         break;
                 }
-            }
-        }
-    }
+            },
+        };
 
-    _monitorSonyListGsettings() {
-        this._settingsHandlerId = this._settings?.connect('changed::sony-list', () => {
-            if (this._ignoreGsettingsChange)
-                return;
-
-            this._updateGsettingsProps();
+        this._devInfoSignalId = this._devInfo.connect('update-device', (info, feature) => {
+            featureCallbacks[feature]?.();
         });
     }
 
-    _updateGsettings() {
-        this._ignoreGsettingsChange = true;
+    _updateIcons() {
+        const commonIcon = this._devInfo.getValue('icon');
+        this._config.commonIcon = commonIcon;
+        this._config.albumArtIcon = commonIcon;
 
-        const currentList = this._settings.get_strv('sony-list').map(JSON.parse);
-        const index = currentList.findIndex(d => d.path === this._devicePath);
-
-        if (index !== -1) {
-            currentList[index] = this._settingsItems;
-            this._settings.set_strv('sony-list', currentList.map(JSON.stringify));
+        this._config.battery1ShowOnDisconnect = true;
+        if (this._batteryDualSupported) {
+            this._config.battery2ShowOnDisconnect = true;
+            this._config.battery1Icon = `${commonIcon}-left`;
+            this._config.battery2Icon = `${commonIcon}-right`;
+        } else {
+            this._config.battery1Icon = this._devInfo.getValue('icon');
         }
 
-        this._ignoreGsettingsChange = false;
+        if (this._batteryCaseSupported)
+            this._config.battery3Icon = this._devInfo.getValue('case');
+
+        this.dataHandler?.setConfig(this._config);
     }
 
     _startConfiguration(battInfo) {
@@ -652,9 +412,10 @@ export const SonyDevice = GObject.registerClass({
         );
     }
 
+
     updateFirmwareVersion(fwVersion) {
-        this._settingsItems['fw-version'] = fwVersion;
-        this._updateGsettings();
+        this._fwVersion = fwVersion;
+        this._devInfo?.updateUI('fw-version', fwVersion);
     }
 
     updateCapabilities(supportsCodecIndicator, supportsUpscalingIndicator) {
@@ -969,22 +730,17 @@ export const SonyDevice = GObject.registerClass({
         if (!this._speakToChatConfigSupported)
             return;
 
-        if (this._speak2ChatSensitivity !== speak2ChatSensitivity ||
-                this._speak2ChatTimeout !== speak2ChatTimeout) {
-            this._speak2ChatSensitivity = speak2ChatSensitivity;
-            this._speak2ChatTimeout = speak2ChatTimeout;
-            this._settingsItems['s2c-sensitivity'] = speak2ChatSensitivity;
-            this._settingsItems['s2c-duration'] = speak2ChatTimeout;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('s2c-sensitivity', speak2ChatSensitivity);
+        this._devInfo?.updateUI('s2c-duration', speak2ChatTimeout);
     }
 
     _setSpeakToChatConfig() {
         if (!this._speakToChatConfigSupported)
             return;
 
-        this._sonySocket.setSpeakToChatConfig(this._speak2ChatSensitivity,
-            this._speak2ChatTimeout);
+        const speak2ChatSensitivity = this._devInfo.getValue('s2c-sensitivity');
+        const speak2ChatTimeout = this._devInfo.getValue('s2c-duration');
+        this._sonySocket.setSpeakToChatConfig(speak2ChatSensitivity, speak2ChatTimeout);
     }
 
     updateBgmMode(enable, distance) {
@@ -992,15 +748,8 @@ export const SonyDevice = GObject.registerClass({
             return;
 
         const mode = enable ? ListeningMode.BGM : ListeningMode.STANDARD;
-
-        if (this._bgmMode !== mode || this._bgmDistance !== distance) {
-            this._bgmMode = mode;
-            this._bgmDistance = distance;
-
-            this._settingsItems['bgm-mode'] = mode;
-            this._settingsItems['bgm-distance'] = distance;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('bgm-mode', mode);
+        this._devInfo?.updateUI('bgm-distance', distance);
     }
 
     updateCinemaMode(enable) {
@@ -1008,50 +757,40 @@ export const SonyDevice = GObject.registerClass({
             return;
 
         const mode = ListeningMode.CINEMA;
-        if (this._bgmMode !== mode) {
-            this._bgmMode = mode;
-            this._settingsItems['bgm-mode'] = mode;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('bgm-mode', mode);
     }
 
     _setBgmMode() {
         if (!this._listeningModeSupported)
             return;
 
-        this._sonySocket.setListeningMode(this._bgmMode, this._bgmDistance);
+        const mode = this._devInfo.getValue('bgm-mode');
+        const distance = this._devInfo.getValue('bgm-distance');
+        this._sonySocket.setListeningMode(mode, distance);
     }
 
     updateEqualizer(presetCode, customBands) {
         if (!this._equalizerSixBandsSupported && !this._equalizerTenBandsSupported)
             return;
 
-        if (this._eqPreset !== presetCode || !isArrayEqual(this._eqCustom, customBands)) {
-            this._eqPreset = presetCode;
-            this._eqCustom = customBands;
-            this._settingsItems['eq-preset'] = presetCode;
-            this._settingsItems['eq-custom'] = customBands;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('eq-preset', presetCode);
+        this._devInfo?.updateUI('eq-custom', customBands);
     }
 
     _setEqualizerPreset() {
         if (!this._equalizerSixBandsSupported && !this._equalizerTenBandsSupported)
             return;
 
-        if (this._eqPreset === undefined)
-            return;
-
-        this._sonySocket.setEqualizerPreset(this._eqPreset);
+        const eqPreset = this._devInfo.getValue('eq-preset');
+        this._sonySocket.setEqualizerPreset(eqPreset);
     }
 
     _setEqualizerCustomBands() {
-        if (this._eqPreset === undefined || this._eqCustom === undefined)
-            return;
-
-        if (this._equalizerSixBandsSupported && this._eqCustom.length === 6 ||
-            this._equalizerTenBandsSupported && this._eqCustom.length === 10)
-            this._sonySocket.setEqualizer(this._eqPreset, this._eqCustom);
+        const eqPreset = this._devInfo.getValue('eq-preset');
+        const eqCustom = this._devInfo.getValue('eq-custom');
+        if (this._equalizerSixBandsSupported && eqCustom.length === 6 ||
+            this._equalizerTenBandsSupported && eqCustom.length === 10)
+            this._sonySocket.setEqualizer(eqPreset, eqCustom);
     }
 
     updateAudioSampling(enabled) {
@@ -1059,77 +798,63 @@ export const SonyDevice = GObject.registerClass({
             return;
 
         this._audioUpsampling = enabled ? 1 : 0;
-
-        if (this._settingsItems) {
-            this._settingsItems['dsee'] = this._audioUpsampling;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('dsee', this._audioUpsampling);
     }
 
     _setAudioUpsampling() {
         if (!this._audioUpsamplingSupported)
             return;
 
-        if (this._audioUpsampling !== undefined) {
-            const enabled = this._audioUpsampling === 1;
-            this._sonySocket.setAudioUpsampling(enabled);
-        }
+        this._audioUpsampling = this._devInfo.getValue('dsee');
+        const enabled = this._audioUpsampling === 1;
+        this._sonySocket.setAudioUpsampling(enabled);
     }
 
     updateButtonModesLeftRight(leftMode, rightMode) {
         if (!this._buttonModesLeftRight)
             return;
 
-        if (this._btnLeft !== leftMode || this._btnRight !== rightMode) {
-            this._btnLeft = leftMode;
-            this._btnRight = rightMode;
-            this._settingsItems['btn-left'] = leftMode;
-            this._settingsItems['btn-right'] = rightMode;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('btn-left', leftMode);
+        this._devInfo?.updateUI('btn-right', rightMode);
     }
 
     _setButtonModes() {
         if (!this._buttonModesLeftRight)
             return;
 
-        this._sonySocket.setButtonModesLeftRight(this._btnLeft, this._btnRight);
+        const leftMode = this._devInfo.getValue('btn-left');
+        const rightMode = this._devInfo.getValue('btn-right');
+        this._sonySocket.setButtonModesLeftRight(leftMode, rightMode);
     }
 
     updateAmbientSoundButton(mode) {
         if (!this._ambientSoundControlButtonMode)
             return;
 
-        if (this._ambientButtonMode !== mode) {
-            this._ambientButtonMode = mode;
-            this._settingsItems['amb-btn-mode'] = this._ambientButtonMode;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('amb-btn-mode', mode);
     }
 
     _setAmbientButtonMode() {
         if (!this._ambientSoundControlButtonMode)
             return;
 
-        this._sonySocket.setAmbientSoundButton(this._ambientButtonMode);
+        const mode = this._devInfo.getValue('amb-btn-mode');
+        this._sonySocket.setAmbientSoundButton(mode);
     }
 
     updateVoiceNotifications(enabled) {
         if (!this._voiceNotificationsSupported)
             return;
 
-        if (this._voiceNoti !== enabled) {
-            this._voiceNoti = enabled;
-            this._settingsItems['voice-noti'] = enabled;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('voice-noti', enabled);
     }
 
     _setVoiceNotifications() {
         if (!this._voiceNotificationsSupported)
             return;
 
-        this._sonySocket.setVoiceNotifications(this._voiceNoti);
+        const enabled = this._devInfo.getValue('voice-noti');
+        this._sonySocket.setVoiceNotifications(enabled);
     }
 
 
@@ -1137,92 +862,73 @@ export const SonyDevice = GObject.registerClass({
         if (!this._voiceNotificationsVolumeSupported)
             return;
 
-        if (this._voiceVolume !== vol) {
-            this._voiceVolume = vol;
-            this._settingsItems['voice-vol'] = vol;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('voice-vol', vol);
     }
 
     _setVoiceNotificationsVolume() {
         if (!this._voiceNotificationsVolumeSupported)
             return;
 
-        this._sonySocket.setVoiceNotificationsVolume(this._voiceVolume);
+        const vol = this._devInfo.getValue('voice-vol');
+        this._sonySocket.setVoiceNotificationsVolume(vol);
     }
 
     updatePauseWhenTakenOff(enabled) {
         if (!this._pauseWhenTakenOffSupported)
             return;
 
-        if (this._pauseWhenTakenOff !== enabled) {
-            this._pauseWhenTakenOff = enabled;
-            this._settingsItems['pause-takeoff'] = enabled;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('pause-takeoff', enabled);
     }
 
     _setPauseWhenTakenOff() {
         if (!this._pauseWhenTakenOffSupported)
             return;
 
-        this._sonySocket.setPauseWhenTakenOff(this._pauseWhenTakenOff);
+        const enabled = this._devInfo.getValue('pause-takeoff');
+        this._sonySocket.setPauseWhenTakenOff(enabled);
     }
 
     updateAutomaticPowerOff(enabled, time) {
         if (!this._automaticPowerOffWhenTakenOffSupported)
             return;
 
-        if (this._autoPowerOff !== enabled ||
-                this._automaticPowerOffByTimeSupported && this._autoPowerOffTime !== time) {
-            this._autoPowerOff = enabled;
-
-            if (this._automaticPowerOffByTimeSupported)
-                this._autoPowerOffTime = time;
-
-            this._settingsItems['auto-power'] = enabled;
-
-            if (this._automaticPowerOffByTimeSupported)
-                this._settingsItems['auto-power-time'] = time;
-
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('auto-power', enabled);
+        if (this._automaticPowerOffByTimeSupported)
+            this._devInfo?.updateUI('auto-power-time', time);
     }
 
     _setAutoPowerOff() {
         if (!this._automaticPowerOffWhenTakenOffSupported)
             return;
 
-        const time = this._automaticPowerOffByTimeSupported ? this._autoPowerOffTime : 0;
+        const enabled = this._devInfo.getValue('auto-power');
+        let time = 0;
+        if (this._automaticPowerOffByTimeSupported)
+            time = this._devInfo.getValue('auto-power-time');
 
-        this._sonySocket.setAutomaticPowerOff(this._autoPowerOff, time);
+        this._sonySocket.setAutomaticPowerOff(enabled, time);
     }
 
     updatePairingMode(enabled) {
         this._log.info(`updatePairingMode enabled: ${enabled}`);
-        if (this._pairingMode !== enabled) {
-            this._pairingMode = enabled;
-            this._settingsItems['pairing-mode'] = enabled;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('pairing-mode', enabled);
     }
 
-    _setPairingMode(enabled) {
+    _setPairingMode() {
+        const enabled = this._devInfo.getValue('pairing-mode');
         this._sonySocket?.setPairingMode(enabled);
     }
 
     updateDeviceList(devices, routingMac) {
-        this._deviceInfo = devices.map(device => ({
+        this._deviceListInfo = devices.map(device => ({
             id: device.mac,
             name: device.name,
             connected: device.connected,
             state: BtDeviceState.Ready,
         }));
 
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._activeDevice = routingMac;
-        this._settingsItems['active-dev'] = routingMac;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceListInfo);
+        this._devInfo?.updateUI('active-dev', routingMac);
     }
 
     _startBTTimeout(id, operation) {
@@ -1232,12 +938,11 @@ export const SonyDevice = GObject.registerClass({
             if (!pending)
                 return GLib.SOURCE_REMOVE;
 
-            const device = this._deviceInfo.find(info => info.id === id);
+            const device = this._deviceListInfo.find(info => info.id === id);
 
             if (device) {
                 device.state = BtDeviceState.Ready;
-                this._settingsItems['dev-mgmt'] = this._deviceInfo;
-                this._updateGsettings();
+                this._devInfo?.updateUI('dev-mgmt', this._deviceListInfo);
             }
 
             this._pendingBTOperations.delete(id);
@@ -1261,7 +966,7 @@ export const SonyDevice = GObject.registerClass({
     }
 
     updateDeviceActionStatus(action, result, mac) {
-        const device = this._deviceInfo.find(info => info.id === mac);
+        const device = this._deviceListInfo.find(info => info.id === mac);
         if (!device)
             return;
 
@@ -1282,11 +987,10 @@ export const SonyDevice = GObject.registerClass({
                 device.connected = false;
                 device.state = BtDeviceState.Ready;
             } else if (action === 0x02) {
-                this._deviceInfo = this._deviceInfo.filter(info => info.id !== mac);
+                this._deviceListInfo = this._deviceListInfo.filter(info => info.id !== mac);
             }
 
-            this._settingsItems['dev-mgmt'] = this._deviceInfo;
-            this._updateGsettings();
+            this._devInfo?.updateUI('dev-mgmt', this._deviceListInfo);
             this._stopBTTimeout(mac);
             return;
         }
@@ -1294,14 +998,13 @@ export const SonyDevice = GObject.registerClass({
         if (result === 0x01 || result === 0x03 || result === 0x11 || result === 0x13 ||
                     result === 0x21 || result === 0x23) {
             device.state = BtDeviceState.Ready;
-            this._settingsItems['dev-mgmt'] = this._deviceInfo;
-            this._updateGsettings();
+            this._devInfo?.updateUI('dev-mgmt', this._deviceListInfo);
             this._stopBTTimeout(mac);
         }
     }
 
     _connectBTDevice(id) {
-        const device = this._deviceInfo.find(info => info.id === id);
+        const device = this._deviceListInfo.find(info => info.id === id);
         if (!device)
             return;
 
@@ -1309,15 +1012,14 @@ export const SonyDevice = GObject.registerClass({
             return;
 
         device.state = BtDeviceState.Processing;
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceListInfo);
 
         this._startBTTimeout(id, 'connect');
         this._sonySocket?.connectDevice(id);
     }
 
     _disconnectBTDevice(id) {
-        const device = this._deviceInfo.find(info => info.id === id);
+        const device = this._deviceListInfo.find(info => info.id === id);
         if (!device)
             return;
 
@@ -1325,15 +1027,14 @@ export const SonyDevice = GObject.registerClass({
             return;
 
         device.state = BtDeviceState.Processing;
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceListInfo);
 
         this._startBTTimeout(id, 'disconnect');
         this._sonySocket?.disconnectDevice(id);
     }
 
     _removeBTDevice(id) {
-        const device = this._deviceInfo.find(info => info.id === id);
+        const device = this._deviceListInfo.find(info => info.id === id);
         if (!device)
             return;
 
@@ -1341,19 +1042,14 @@ export const SonyDevice = GObject.registerClass({
             return;
 
         device.state = BtDeviceState.Processing;
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceListInfo);
 
         this._startBTTimeout(id, 'remove');
         this._sonySocket?.unpairDevice(id);
     }
 
     updatePlaybackDevice(id) {
-        if (this._activeDevice !== id) {
-            this._activeDevice = id;
-            this._settingsItems['active-dev'] = id;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('active-dev', id);
     }
 
     _setRoutingBTDevice(id) {
@@ -1361,27 +1057,30 @@ export const SonyDevice = GObject.registerClass({
     }
 
     updateSourceSwitchFixed(enabled) {
-        if (this._activeDeviceFixed !== enabled) {
-            this._activeDeviceFixed = enabled;
-            this._settingsItems['active-fix'] = enabled;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('active-fix', enabled);
     }
 
-    _setSourceSwitchFixed(enabled) {
+    _setSourceSwitchFixed() {
+        const enabled = this._devInfo.getValue('active-fix');
         this._sonySocket?.setSourceSwitchFixed(enabled);
     }
 
     _settingsButtonClicked() {
-        this._configureWindowLauncherCancellable = new Gio.Cancellable();
-        launchConfigureWindow(this._devicePath, 'sony', this._extPath,
-            this._configureWindowLauncherCancellable);
-        this._configureWindowLauncherCancellable = null;
+        if (this._configureWindow) {
+            this._configureWindow.present();
+        } else {
+            this._configureWindow = new ConfigureWindow(this._devInfo, this._modelData);
+            this._configureWindow.connect('close-request', () => {
+                this._configureWindow = null;
+            });
+            this._configureWindow.present();
+        }
     }
 
     destroy() {
-        this._configureWindowLauncherCancellable?.cancel();
-        this._configureWindowLauncherCancellable = null;
+        this._configureWindow?.close();
+        this._configureWindow = null;
+
         this._bluezDeviceProxy = null;
         this._sonySocket?.destroy();
         this._sonySocket = null;
