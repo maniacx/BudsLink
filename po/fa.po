@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: BudsLink\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-20 13:13-0600\n"
-"PO-Revision-Date: 2026-10-07 10:51+0000\n"
+"PO-Revision-Date: 2026-12-19 17:51+0000\n"
 "Last-Translator: Pavel Borecki <pavel.borecki@gmail.com>\n"
 "Language-Team: none\n"
 "Language: fa\n"
@@ -28,7 +28,7 @@ msgstr "دستگاه ها"
 
 #: src/app.js:242
 msgid "No compatible device found"
-msgstr ""
+msgstr "‬‬‬‬‬"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:63
 #: src/preferences/devices/soundcore/configureWindow.js:243
