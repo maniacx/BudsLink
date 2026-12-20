@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: BudsLink\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-20 13:13-0600\n"
-"PO-Revision-Date: 2026-09-22 17:51+0000\n"
+"PO-Revision-Date: 2026-12-19 17:51+0000\n"
 "Last-Translator: Pavel Borecki <pavel.borecki@gmail.com>\n"
 "Language-Team: none\n"
 "Language: hu\n"
@@ -24,17 +24,17 @@ msgstr "BudsLink"
 
 #: src/app.js:240
 msgid "Devices"
-msgstr ""
+msgstr "Eszközök"
 
 #: src/app.js:242
 msgid "No compatible device found"
-msgstr ""
+msgstr "Nem található kompatibilis eszköz"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:63
 #: src/preferences/devices/soundcore/configureWindow.js:243
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:183
 msgid "Settings"
-msgstr ""
+msgstr "Beállítások"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:68
 #: src/preferences/devices/soundcore/configureWindow.js:192
@@ -43,7 +43,7 @@ msgstr ""
 #: src/preferences/devices/opoBuds/configureWindow.js:919
 #: src/preferences/devices/opoBuds/configureWindow.js:1173
 msgid "Game Mode"
-msgstr ""
+msgstr "Játék Mód"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:69
 #: src/preferences/devices/soundcore/configureWindow.js:193
@@ -52,7 +52,7 @@ msgstr ""
 #: src/preferences/devices/opoBuds/configureWindow.js:920
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:181
 msgid "Reduces latency and enhances in-game audio"
-msgstr ""
+msgstr "Csökkenti a késleltetést és javítja a játékbeli hangzást"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:80
 #: src/preferences/devices/nothingBuds/configureWindow.js:409
@@ -60,14 +60,14 @@ msgstr ""
 #: src/preferences/devices/opoBuds/configureWindow.js:935
 #: src/preferences/devices/boseBuds/configureWindow.js:374
 msgid "In-Ear Detection"
-msgstr ""
+msgstr "Fülbe helyezés érzékelése"
 
 #: src/preferences/devices/edifierBuds/configureWindow.js:81
 #: src/preferences/devices/nothingBuds/configureWindow.js:410
 #: src/preferences/devices/senhBuds/configureWindow.js:563
 #: src/preferences/devices/boseBuds/configureWindow.js:375
 msgid "Enable features based on wearing detection"
-msgstr ""
+msgstr "Funkciók engedélyezése viselésérzékelés alapján"
 
 #: src/preferences/devices/airpods/configureWindow.js:103
 #: src/preferences/devices/redmiBuds/configureWindow.js:222
@@ -75,7 +75,7 @@ msgstr ""
 #: src/preferences/devices/galaxyBuds/configureWindow.js:112
 #: src/preferences/devices/boseBuds/configureWindow.js:428
 msgid "Playback Behavior"
-msgstr ""
+msgstr "Visszajátszás viselkedése"
 
 #: src/preferences/devices/airpods/configureWindow.js:107
 #: src/preferences/devices/airpods/configureWindow.js:110
@@ -86,13 +86,13 @@ msgstr ""
 #: src/preferences/devices/boseBuds/configureWindow.js:433
 #: src/preferences/devices/boseBuds/configureWindow.js:437
 msgid "Default behavior"
-msgstr ""
+msgstr "Alap viselkedés"
 
 #: src/preferences/devices/airpods/configureWindow.js:108
 #: src/preferences/devices/senhBuds/configureWindow.js:639
 #: src/preferences/devices/boseBuds/configureWindow.js:438
 msgid "Resume when worn"
-msgstr ""
+msgstr "Folytatás viseléskor"
 
 #: src/preferences/devices/airpods/configureWindow.js:111
 #: src/preferences/devices/redmiBuds/configureWindow.js:227
@@ -100,7 +100,7 @@ msgstr ""
 #: src/preferences/devices/galaxyBuds/configureWindow.js:117
 #: src/preferences/devices/boseBuds/configureWindow.js:434
 msgid "Resume with both earbuds, Pause if any removed"
-msgstr ""
+msgstr "Folytatás mindkettő viselésénél, szüneteltetés bármelyik kivételekor"
 
 #: src/preferences/devices/airpods/configureWindow.js:112
 #: src/preferences/devices/redmiBuds/configureWindow.js:228
@@ -109,6 +109,7 @@ msgstr ""
 #: src/preferences/devices/boseBuds/configureWindow.js:435
 msgid "Resume with any earbud, Pause if both removed"
 msgstr ""
+"Folytatás bármelyik fülhallgatónál, szüneteltetés ha mindkettőt kiveszed"
 
 #: src/preferences/devices/airpods/configureWindow.js:116
 #: src/preferences/devices/senhBuds/configureWindow.js:643
@@ -3111,7 +3112,7 @@ msgstr ""
 
 #: src/lib/widgets/settingsButton.js:100
 msgid "BudsLink Companion"
-msgstr ""
+msgstr "BudsLink kiegészítő"
 
 #: src/lib/widgets/settingsButton.js:107
 msgid "About BudsLink"
@@ -3151,4 +3152,4 @@ msgstr ""
 
 #: src/lib/widgets/deviceRow.js:110
 msgid "Battery Level"
-msgstr ""
+msgstr "Akkumulátor Szint"
