@@ -9,23 +9,22 @@ import {CheckBoxesRowWidget} from './../../widgets/checkBoxesRowWidget.js';
 import {RadioButtonRowWidget} from './../../widgets/radioButtonRowWidget.js';
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 import {RingMyBudsRow} from './../../widgets/ringMyBudsRow.js';
-import {
-    GalaxyBudsModelList, EqPresets
-
-} from '../../../lib/devices/galaxyBuds/galaxyBudsConfig.js';
+import {EqPresets} from '../../../lib/devices/galaxyBuds/galaxyBudsConfig.js';
 
 export const ConfigureWindow = GObject.registerClass({
     GTypeName: 'BudsLink_GalaxyBudsConfigureWindow',
 }, class ConfigureWindow extends Adw.Window {
-    constructor(settings, mac, devicePath, parentWindow, modal = false) {
+    constructor(devInfo, modelData) {
         super({
             default_width: 650,
             default_height: 650,
             width_request: 320,
             height_request: 100,
-            modal,
-            transient_for: parentWindow ?? null,
         });
+
+        this._devInfo = devInfo;
+        this._features = modelData.features;
+        this._touchOptions = modelData.touchOptions;
 
         this._isCompactMode = false;
 
@@ -50,21 +49,7 @@ export const ConfigureWindow = GObject.registerClass({
             this._updateCompactStatus();
         });
 
-        this._settings = settings;
-        this._devicePath = devicePath;
-
-        const pathsString = this._settings.get_strv('galaxy-buds-list').map(JSON.parse);
-        this._settingsItems = pathsString.find(info => info.path === devicePath);
-
-        if (!this._settingsItems)
-            return;
-
-        this.title = this._settingsItems.alias;
-
-        const modelData = GalaxyBudsModelList.find(m => m.modelId === this._settingsItems.modelId);
-        this._features = modelData.features;
-        this._touchOptions = modelData.touchOptions;
-
+        this.title = this._devInfo.getValue('alias');
 
         const toolViewBar = new Adw.ToolbarView();
         const headerBar = new Adw.HeaderBar();
@@ -76,23 +61,23 @@ export const ConfigureWindow = GObject.registerClass({
 
         const iconSelector = new IconSelectorWidget({
             hasMultiple: true,
-            initialIcon: this._settingsItems['icon'],
+            initialIcon: this._devInfo.getValue('icon'),
             hasCase: this._features.caseBattery,
-            initialCaseIcon: this._features.caseBattery ? this._settingsItems['case'] : '',
-            mac,
-            fw: this._settingsItems['fw-version'],
-            lSn: this._settingsItems['lsn'],
-            rSn: this._settingsItems['rsn'],
-            caseSn: this._settingsItems['csn'],
+            initialCaseIcon: this._features.caseBattery ? this._devInfo.getValue('case') : '',
+            mac: this._devInfo.mac,
+            fw: this._devInfo.getValue('fw-version'),
+            lSn: this._devInfo.getValue('lsn'),
+            rSn: this._devInfo.getValue('rsn'),
+            caseSn: this._devInfo.getValue('csn'),
         });
 
         iconSelector.connect('notify::selected-icon', () => {
-            this._updateGsettings('icon', iconSelector.selected_icon);
+            this._devInfo.updateDevice('icon', iconSelector.selected_icon);
         });
 
         if (this._features.caseBattery) {
             iconSelector.connect('notify::selected-case-icon', () => {
-                this._updateGsettings('case', iconSelector.selected_case_icon);
+                this._devInfo.updateDevice('case', iconSelector.selected_case_icon);
             });
         }
 
@@ -113,11 +98,11 @@ export const ConfigureWindow = GObject.registerClass({
             subtitle: _('Automatically pause or resume playback ' +
                 'based on wearing detection.'),
             options: inEarOptions,
-            initialValue: this._settingsItems['wear-detection-mode'],
+            initialValue: this._devInfo.getValue('wear-detection-mode'),
         });
 
         this._inEarDropdown.connect('notify::toggled-value', () => {
-            this._updateGsettings('wear-detection-mode', this._inEarDropdown.toggled_value);
+            this._devInfo.updateDevice('wear-detection-mode', this._inEarDropdown.toggled_value);
         });
 
         inEarSettingsGroup.add(this._inEarDropdown);
@@ -135,70 +120,130 @@ export const ConfigureWindow = GObject.registerClass({
         this._addNCCycleCheckBox();
         this._addTouchAndHoldFnChange();
 
-        const settingSignalId = this._settings.connect('changed::galaxy-buds-list', () => {
-            const updatedList = this._settings.get_strv('galaxy-buds-list').map(JSON.parse);
-            this._settingsItems = updatedList.find(info => info.path === devicePath);
-            if (!this._settingsItems)
-                return;
+        this._devInfoSignalId = this._devInfo.connect('update-ui', (info, feature) => {
+            const value = info.getValue(feature);
 
-            this.title = this._settingsItems.alias;
+            switch (feature) {
+                case 'alias':
+                    this.title = value;
+                    break;
 
-            if (this._features.detectConversations)
-                this._durationDropdown.selected_item = this._settingsItems['s2c-time'];
+                case 's2c-time':
+                    if (this._durationDropdown)
+                        this._durationDropdown.selected_item = value;
+                    break;
 
+                case 'eq-preset':
+                    if (this._eqPresetDropdown)
+                        this._eqPresetDropdown.selected_item = value;
+                    break;
 
-            this._eqPresetDropdown.selected_item = this._settingsItems['eq-preset'];
+                case 'stereo-bal':
+                    if (this._stereoBal)
+                        this._stereoBal.value = value;
+                    break;
 
-            if (this._features.stereoPan)
-                this._stereoBal.value = this._settingsItems['stereo-bal'];
+                case 'tp-enabled':
+                    if (this._touchControlLockSwitch)
+                        this._touchControlLockSwitch.active = value;
+                    break;
 
-            this._touchControlLockSwitch.active = this._settingsItems['tp-enabled'];
+                case 'tp-adv-single':
+                    if (this._touchControlSingleTapSwitch)
+                        this._touchControlSingleTapSwitch.active = value;
+                    break;
 
-            if (this._features.advancedTouchLock) {
-                this._touchControlSingleTapSwitch.active = this._settingsItems['tp-adv-single'];
-                this._touchControlDoubleTapSwitch.active = this._settingsItems['tp-adv-double'];
-                this._touchControlTripleTapSwitch.active = this._settingsItems['tp-adv-triple'];
-                this._touchControlTouchHoldSwitch.active = this._settingsItems['tp-adv-hold'];
-            }
+                case 'tp-adv-double':
+                    if (this._touchControlDoubleTapSwitch)
+                        this._touchControlDoubleTapSwitch.active = value;
+                    break;
 
-            if (this._features.advancedTouchLockForCalls) {
-                this._touchControlDoubleCall.active = this._settingsItems['tp-adv-call-double'];
-                this._touchControlHoldCall.active = this._settingsItems['tp-adv-call-hold'];
-            }
+                case 'tp-adv-triple':
+                    if (this._touchControlTripleTapSwitch)
+                        this._touchControlTripleTapSwitch.active = value;
+                    break;
 
-            if (this._features.lightingControl)
-                this._lightingModeDD.selected_item = this._settingsItems['tp-lighting'];
+                case 'tp-adv-hold':
+                    if (this._touchControlTouchHoldSwitch)
+                        this._touchControlTouchHoldSwitch.active = value;
+                    break;
 
-            this._touchAndHoldLeftDD.selected_item = this._settingsItems['th-left'];
-            this._touchAndHoldRightDD.selected_item = this._settingsItems['th-right'];
+                case 'tp-adv-call-double':
+                    if (this._touchControlDoubleCall)
+                        this._touchControlDoubleCall.active = value;
+                    break;
 
-            if (this._features.noiseControl) {
-                this._ncCycleRight.toggled_value = this._settingsItems['nc-cycle-right'];
-                if (this._features.noiseControlModeDualSide)
-                    this._ncCycleLeft.toggled_value = this._settingsItems['nc-cycle-left'];
-            }
-            if (this._features.ambientSidetone)
-                this._sideToneSwitch.active = this._settingsItems['sidetone'];
+                case 'tp-adv-call-hold':
+                    if (this._touchControlHoldCall)
+                        this._touchControlHoldCall.active = value;
+                    break;
 
-            if (this._features.noiseControlsWithOneEarbud)
-                this._noiseControlsOneEarbudSwitch.active = this._settingsItems['nc-one'];
+                case 'tp-lighting':
+                    if (this._lightingModeDD)
+                        this._lightingModeDD.selected_item = value;
+                    break;
 
-            if (this._features.doubleTapVolume)
-                this._outsideDoubleTapSwitch.active = this._settingsItems['2tap-vol'];
+                case 'th-left':
+                    if (this._touchAndHoldLeftDD)
+                        this._touchAndHoldLeftDD.selected_item = value;
+                    break;
 
+                case 'th-right':
+                    if (this._touchAndHoldRightDD)
+                        this._touchAndHoldRightDD.selected_item = value;
+                    break;
 
-            if (this._features.ambientCustomize) {
-                this._customAmbientSwitch.active = this._settingsItems['amb-enable'];
-                this._ambCustomLeft.value = this._settingsItems['amb-left'];
-                this._ambCustomRight.value = this._settingsItems['amb-right'];
-                this._ambCustomTone.active = this._settingsItems['amb-tone'];
+                case 'nc-cycle-right':
+                    if (this._ncCycleRight)
+                        this._ncCycleRight.toggled_value = value;
+                    break;
+
+                case 'nc-cycle-left':
+                    if (this._ncCycleLeft)
+                        this._ncCycleLeft.toggled_value = value;
+                    break;
+
+                case 'sidetone':
+                    if (this._sideToneSwitch)
+                        this._sideToneSwitch.active = value;
+                    break;
+
+                case 'nc-one':
+                    if (this._noiseControlsOneEarbudSwitch)
+                        this._noiseControlsOneEarbudSwitch.active = value;
+                    break;
+
+                case '2tap-vol':
+                    if (this._outsideDoubleTapSwitch)
+                        this._outsideDoubleTapSwitch.active = value;
+                    break;
+
+                case 'amb-enable':
+                    if (this._customAmbientSwitch)
+                        this._customAmbientSwitch.active = value;
+                    break;
+
+                case 'amb-left':
+                    if (this._ambCustomLeft)
+                        this._ambCustomLeft.value = value;
+                    break;
+
+                case 'amb-right':
+                    if (this._ambCustomRight)
+                        this._ambCustomRight.value = value;
+                    break;
+
+                case 'amb-tone':
+                    if (this._ambCustomTone)
+                        this._ambCustomTone.value = value;
+                    break;
             }
         });
 
         this.connect('close-request', () => {
-            const ringState = this._settingsItems?.['ring-state'];
+            const ringState = this._devInfo?.getValue('ring-state');
             if (ringState === 'playing')
-                this._updateGsettings('ring-state', 'stopped');
+                this._devInfo.updateDevice('ring-state', 'stopped');
 
             this._stereoBal?.destroy();
             this._stereoBal = null;
@@ -209,24 +254,13 @@ export const ConfigureWindow = GObject.registerClass({
             this._ambCustomTone?.destroy();
             this._ambCustomTone = null;
 
-            if (settingSignalId && this._settings)
-                this._settings.disconnect(settingSignalId);
+            if (this._devInfoSignalId)
+                this._devInfo?.disconnect(this._devInfoSignalId);
+            this._devInfoSignalId = null;
+            this._devInfo = null;
 
-            this._settings = null;
             return false;
         });
-    }
-
-    _updateGsettings(key, value) {
-        const pairedDevice = this._settings.get_strv('galaxy-buds-list');
-        const existingPathIndex =
-                pairedDevice.findIndex(item => JSON.parse(item).path === this._devicePath);
-        if (existingPathIndex !== -1) {
-            const existingItem = JSON.parse(pairedDevice[existingPathIndex]);
-            existingItem[key] = value;
-            pairedDevice[existingPathIndex] = JSON.stringify(existingItem);
-            this._settings.set_strv('galaxy-buds-list', pairedDevice);
-        }
     }
 
     _addDetectConversations() {
@@ -242,12 +276,12 @@ export const ConfigureWindow = GObject.registerClass({
             title: _('Duration'),
             options: durationOptions,
             values: durationValues,
-            initialValue: this._settingsItems['s2c-time'],
+            initialValue: this._devInfo.getValue('s2c-time'),
         });
 
         this._durationDropdown.connect('notify::selected-item', () => {
             const val = this._durationDropdown.selected_item;
-            this._updateGsettings('s2c-time', val);
+            this._devInfo.updateDevice('s2c-time', val);
         });
 
         voiceDetectionGrp.add(this._durationDropdown);
@@ -285,7 +319,7 @@ export const ConfigureWindow = GObject.registerClass({
         });
 
         this._eqPresetDropdown.connect('notify::selected-item', () => {
-            this._updateGsettings('eq-preset', this._eqPresetDropdown.selected_item);
+            this._devInfo.updateDevice('eq-preset', this._eqPresetDropdown.selected_item);
         });
 
         eqGroup.add(this._eqPresetDropdown);
@@ -309,7 +343,7 @@ export const ConfigureWindow = GObject.registerClass({
         this._stereoBal.compact_mode = this._isCompactMode;
 
         this._stereoBal.connect('notify::value', () => {
-            this._updateGsettings('stereo-bal', this._stereoBal.value);
+            this._devInfo.updateDevice('stereo-bal', this._stereoBal.value);
         });
 
 
@@ -327,12 +361,12 @@ export const ConfigureWindow = GObject.registerClass({
                 ? _('Media Controls (Pinch And Swipe)') : _('Enable Touch Controls '),
         });
 
-        this._touchControlLockSwitch.active = this._settingsItems['tp-enabled'];
+        this._touchControlLockSwitch.active = this._devInfo.getValue('tp-enabled');
 
         this._touchControlGroup.add(this._touchControlLockSwitch);
 
         this._touchControlLockSwitch.connect('notify::active', () => {
-            this._updateGsettings('tp-enabled', this._touchControlLockSwitch.active);
+            this._devInfo.updateDevice('tp-enabled', this._touchControlLockSwitch.active);
         });
     }
 
@@ -340,53 +374,55 @@ export const ConfigureWindow = GObject.registerClass({
         if (!this._features.advancedTouchLock)
             return;
 
-        this._touchControlSingleTapSwitch = new Adw.SwitchRow({
-            title: _('Single Tap'),
-        });
+        if (!this._features.advancedTouchLockUseMediaControl) {
+            this._touchControlSingleTapSwitch = new Adw.SwitchRow({
+                title: _('Single Tap'),
+            });
 
-        this._touchControlSingleTapSwitch.active = this._settingsItems['tp-adv-single'];
+            this._touchControlSingleTapSwitch.active = this._devInfo.getValue('tp-adv-single');
 
-        this._touchControlSingleTapSwitch.connect('notify::active', () => {
-            this._updateGsettings('tp-adv-single',
-                this._touchControlSingleTapSwitch.active);
-        });
+            this._touchControlSingleTapSwitch.connect('notify::active', () => {
+                this._devInfo.updateDevice('tp-adv-single',
+                    this._touchControlSingleTapSwitch.active);
+            });
 
-        this._touchControlGroup.add(this._touchControlSingleTapSwitch);
+            this._touchControlGroup.add(this._touchControlSingleTapSwitch);
 
-        this._touchControlDoubleTapSwitch = new Adw.SwitchRow({
-            title: _('Double Tap'),
-        });
+            this._touchControlDoubleTapSwitch = new Adw.SwitchRow({
+                title: _('Double Tap'),
+            });
 
-        this._touchControlDoubleTapSwitch.active = this._settingsItems['tp-adv-double'];
+            this._touchControlDoubleTapSwitch.active = this._devInfo.getValue('tp-adv-double');
 
-        this._touchControlDoubleTapSwitch.connect('notify::active', () => {
-            this._updateGsettings('tp-adv-double',
-                this._touchControlDoubleTapSwitch.active);
-        });
+            this._touchControlDoubleTapSwitch.connect('notify::active', () => {
+                this._devInfo.updateDevice('tp-adv-double',
+                    this._touchControlDoubleTapSwitch.active);
+            });
 
-        this._touchControlGroup.add(this._touchControlDoubleTapSwitch);
+            this._touchControlGroup.add(this._touchControlDoubleTapSwitch);
 
-        this._touchControlTripleTapSwitch = new Adw.SwitchRow({
-            title: _('Triple Tap'),
-        });
+            this._touchControlTripleTapSwitch = new Adw.SwitchRow({
+                title: _('Triple Tap'),
+            });
 
-        this._touchControlTripleTapSwitch.active = this._settingsItems['tp-adv-triple'];
+            this._touchControlTripleTapSwitch.active = this._devInfo.getValue('tp-adv-triple');
 
-        this._touchControlTripleTapSwitch.connect('notify::active', () => {
-            this._updateGsettings('tp-adv-triple',
-                this._touchControlTripleTapSwitch.active);
-        });
+            this._touchControlTripleTapSwitch.connect('notify::active', () => {
+                this._devInfo.updateDevice('tp-adv-triple',
+                    this._touchControlTripleTapSwitch.active);
+            });
 
-        this._touchControlGroup.add(this._touchControlTripleTapSwitch);
+            this._touchControlGroup.add(this._touchControlTripleTapSwitch);
+        }
 
         this._touchControlTouchHoldSwitch = new Adw.SwitchRow({
             title: _('Touch and Hold'),
         });
 
-        this._touchControlTouchHoldSwitch.active = this._settingsItems['tp-adv-hold'];
+        this._touchControlTouchHoldSwitch.active = this._devInfo.getValue('tp-adv-hold');
 
         this._touchControlTouchHoldSwitch.connect('notify::active', () => {
-            this._updateGsettings('tp-adv-hold',
+            this._devInfo.updateDevice('tp-adv-hold',
                 this._touchControlTouchHoldSwitch.active);
         });
 
@@ -403,10 +439,10 @@ export const ConfigureWindow = GObject.registerClass({
                 : _('Double Tap to Answer Call or End Call'),
         });
 
-        this._touchControlDoubleCall.active = this._settingsItems['tp-adv-call-double'];
+        this._touchControlDoubleCall.active = this._devInfo.getValue('tp-adv-call-double');
 
         this._touchControlDoubleCall.connect('notify::active', () => {
-            this._updateGsettings('tp-adv-call-double',
+            this._devInfo.updateDevice('tp-adv-call-double',
                 this._touchControlDoubleCall.active);
         });
 
@@ -418,10 +454,10 @@ export const ConfigureWindow = GObject.registerClass({
                 : _('Touch and Hold to Decline Call'),
         });
 
-        this._touchControlHoldCall.active = this._settingsItems['tp-adv-call-hold'];
+        this._touchControlHoldCall.active = this._devInfo.getValue('tp-adv-call-hold');
 
         this._touchControlHoldCall.connect('notify::active', () => {
-            this._updateGsettings('tp-adv-call-hold',
+            this._devInfo.updateDevice('tp-adv-call-hold',
                 this._touchControlHoldCall.active);
         });
 
@@ -442,7 +478,7 @@ export const ConfigureWindow = GObject.registerClass({
         });
 
         this._lightingModeDD.connect('notify::selected-item', () => {
-            this._updateGsettings('tp-lighting', this._lightingModeDD.selected_item);
+            this._devInfo.updateDevice('tp-lighting', this._lightingModeDD.selected_item);
         });
 
         this._touchControlGroup.add(this._lightingModeDD);
@@ -487,7 +523,7 @@ export const ConfigureWindow = GObject.registerClass({
         });
 
         this._touchAndHoldLeftDD.connect('notify::selected-item', () => {
-            this._updateGsettings('th-left', this._touchAndHoldLeftDD.selected_item);
+            this._devInfo.updateDevice('th-left', this._touchAndHoldLeftDD.selected_item);
         });
 
         this._touchControlGroup.add(this._touchAndHoldLeftDD);
@@ -500,7 +536,7 @@ export const ConfigureWindow = GObject.registerClass({
         });
 
         this._touchAndHoldRightDD.connect('notify::selected-item', () => {
-            this._updateGsettings('th-right', this._touchAndHoldRightDD.selected_item);
+            this._devInfo.updateDevice('th-right', this._touchAndHoldRightDD.selected_item);
         });
 
         this._touchControlGroup.add(this._touchAndHoldRightDD);
@@ -553,14 +589,14 @@ export const ConfigureWindow = GObject.registerClass({
                 rowSubtitle,
                 items,
                 applyBtnName: _('Apply'),
-                initialValue: this._settingsItems['nc-cycle-left'],
+                initialValue: this._devInfo.getValue('nc-cycle-left'),
                 minRequired: 2,
             });
 
             this._ncCycleLeft.compact_mode = this._isCompactMode;
 
             this._ncCycleLeft.connect('notify::toggled-value', () => {
-                this._updateGsettings('nc-cycle-left',
+                this._devInfo.updateDevice('nc-cycle-left',
                     this._ncCycleLeft.toggled_value);
             });
 
@@ -575,14 +611,14 @@ export const ConfigureWindow = GObject.registerClass({
             rowSubtitle,
             items,
             applyBtnName: _('Apply'),
-            initialValue: this._settingsItems['nc-cycle-right'],
+            initialValue: this._devInfo.getValue('nc-cycle-right'),
             minRequired: 2,
         });
 
         this._ncCycleRight.compact_mode = this._isCompactMode;
 
         this._ncCycleRight.connect('notify::toggled-value', () => {
-            this._updateGsettings('nc-cycle-right',
+            this._devInfo.updateDevice('nc-cycle-right',
                 this._ncCycleRight.toggled_value);
         });
 
@@ -601,10 +637,10 @@ export const ConfigureWindow = GObject.registerClass({
                 title: _('Ambient Sound During Calls'),
             });
 
-            this._sideToneSwitch.active = this._settingsItems['sidetone'];
+            this._sideToneSwitch.active = this._devInfo.getValue('sidetone');
 
             this._sideToneSwitch.connect('notify::active', () => {
-                this._updateGsettings('sidetone', this._sideToneSwitch.active);
+                this._devInfo.updateDevice('sidetone', this._sideToneSwitch.active);
             });
 
             moreSettings.add(this._sideToneSwitch);
@@ -615,10 +651,10 @@ export const ConfigureWindow = GObject.registerClass({
                 title: _('Noise Controls With One Earbud'),
             });
 
-            this._noiseControlsOneEarbudSwitch.active = this._settingsItems['nc-one'];
+            this._noiseControlsOneEarbudSwitch.active = this._devInfo.getValue('nc-one');
 
             this._noiseControlsOneEarbudSwitch.connect('notify::active', () => {
-                this._updateGsettings('nc-one', this._noiseControlsOneEarbudSwitch.active);
+                this._devInfo.updateDevice('nc-one', this._noiseControlsOneEarbudSwitch.active);
             });
 
             moreSettings.add(this._noiseControlsOneEarbudSwitch);
@@ -629,10 +665,10 @@ export const ConfigureWindow = GObject.registerClass({
                 title: _('Double Tap Outside Edge For Volume Controls'),
             });
 
-            this._outsideDoubleTapSwitch.active = this._settingsItems['2tap-vol'];
+            this._outsideDoubleTapSwitch.active = this._devInfo.getValue('2tap-vol');
 
             this._outsideDoubleTapSwitch.connect('notify::active', () => {
-                this._updateGsettings('2tap-vol', this._outsideDoubleTapSwitch.active);
+                this._devInfo.updateDevice('2tap-vol', this._outsideDoubleTapSwitch.active);
             });
 
             moreSettings.add(this._outsideDoubleTapSwitch);
@@ -641,7 +677,7 @@ export const ConfigureWindow = GObject.registerClass({
         this._ringBudsRow = new RingMyBudsRow();
 
         this._ringBudsRow.connect('notify::status', () => {
-            this._updateGsettings('ring-state', this._ringBudsRow.status);
+            this._devInfo.updateDevice('ring-state', this._ringBudsRow.status);
         });
 
         moreSettings.add(this._ringBudsRow);
@@ -658,10 +694,10 @@ export const ConfigureWindow = GObject.registerClass({
 
         this._customAmbientSwitch = new Adw.SwitchRow({title: 'Customize Ambient Sound'});
 
-        this._customAmbientSwitch.active = this._settingsItems['amb-enable'];
+        this._customAmbientSwitch.active = this._devInfo.getValue('amb-enable');
 
         this._customAmbientSwitch.connect('notify::active', () => {
-            this._updateGsettings('amb-enable', this._customAmbientSwitch.active);
+            this._devInfo.updateDevice('amb-enable', this._customAmbientSwitch.active);
         });
 
         ambientCustomizeGroup.add(this._customAmbientSwitch);
@@ -671,7 +707,7 @@ export const ConfigureWindow = GObject.registerClass({
         this._ambCustomLeft = new SliderRowWidget({
             rowTitle: _('Left Ambient Sound Volume'),
             rowSubtitle: '',
-            initialValue: 16,
+            initialValue: this._devInfo.getValue('amb-left'),
             marks: [
                 {mark: 0, label: ''},
                 {mark: max / 2, label: ''},
@@ -684,7 +720,7 @@ export const ConfigureWindow = GObject.registerClass({
         this._ambCustomLeft.compact_mode = this._isCompactMode;
 
         this._ambCustomLeft.connect('notify::value', () => {
-            this._updateGsettings('amb-left', this._ambCustomLeft.value);
+            this._devInfo.updateDevice('amb-left', this._ambCustomLeft.value);
         });
 
         ambientCustomizeGroup.add(this._ambCustomLeft);
@@ -692,7 +728,7 @@ export const ConfigureWindow = GObject.registerClass({
         this._ambCustomRight = new SliderRowWidget({
             rowTitle: _('Right Ambient Sound Volume'),
             rowSubtitle: '',
-            initialValue: 16,
+            initialValue: this._devInfo.getValue('amb-right'),
             marks: [
                 {mark: 0, label: ''},
                 {mark: max / 2, label: ''},
@@ -705,7 +741,7 @@ export const ConfigureWindow = GObject.registerClass({
         this._ambCustomRight.compact_mode = this._isCompactMode;
 
         this._ambCustomRight.connect('notify::value', () => {
-            this._updateGsettings('amb-right', this._ambCustomRight.value);
+            this._devInfo.updateDevice('amb-right', this._ambCustomRight.value);
         });
 
         ambientCustomizeGroup.add(this._ambCustomRight);
@@ -713,7 +749,7 @@ export const ConfigureWindow = GObject.registerClass({
         this._ambCustomTone = new SliderRowWidget({
             rowTitle: _('Ambient Sound Tone'),
             rowSubtitle: '',
-            initialValue: 16,
+            initialValue: this._devInfo.getValue('amb-tone'),
             marks: [
                 {mark: 0, label: ''},
                 {mark: 2, label: ''},
@@ -726,7 +762,7 @@ export const ConfigureWindow = GObject.registerClass({
         this._ambCustomTone.compact_mode = this._isCompactMode;
 
         this._ambCustomTone.connect('notify::value', () => {
-            this._updateGsettings('amb-tone', this._ambCustomTone.value);
+            this._devInfo.updateDevice('amb-tone', this._ambCustomTone.value);
         });
 
         ambientCustomizeGroup.add(this._ambCustomTone);

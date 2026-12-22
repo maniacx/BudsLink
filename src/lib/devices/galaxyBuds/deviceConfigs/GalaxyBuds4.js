@@ -7,7 +7,9 @@ export default {
 
     features: {
         adaptiveNoiseControl: true,
+        advancedTouchLock: true,
         advancedTouchLockForCalls: true,
+        advancedTouchLockUseMediaControl: true,
         advancedTouchIsPinch: true,
         ambientSidetone: true,
         ambientSound: true,
@@ -36,8 +38,6 @@ export default {
         noiseControl: 2,
         volume: 3,
         spotifySpotOn: 4,
-        otherL: 5,
-        otherR: 6,
     },
 
     albumArtIcon: 'earbuds-stem2',

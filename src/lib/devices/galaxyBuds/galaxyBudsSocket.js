@@ -414,7 +414,7 @@ export const GalaxyBudsSocket = GObject.registerClass({
     }
 
     _recvDetectConversationsDuration(duration) {
-        duration = duration > 2 ? 1 : duration;
+        duration = duration > 2 ? 0 : duration;
         this._callbacks?.updateDetectConversationsDuration?.(duration);
     }
 
@@ -533,7 +533,6 @@ export const GalaxyBudsSocket = GObject.registerClass({
             return payload[i];
         };
 
-        this._callbacks?.updateExtendedStatusStarted?.();
         try {
             const rev = readByte(0);
 
@@ -685,7 +684,6 @@ export const GalaxyBudsSocket = GObject.registerClass({
                 throw e;
         } finally {
             this._processBattery(battery);
-            this._callbacks?.updateExtendedStatusEnded?.();
         }
     }// _parseExtendedStatusUpdate
 
@@ -795,12 +793,11 @@ export const GalaxyBudsSocket = GObject.registerClass({
         this._log.info('Set NcCycleLegacy');
         const payload = [];
 
-        const encodeSide = val => {
-            const off = val >> 0 & 1;
-            const ambient = val >> 1 & 1;
-            const anc = val >> 2 & 1;
-            return [off, ambient, anc];
-        };
+        const encodeSide = props => [
+            props.off ? 1 : 0,
+            props.ambient ? 1 : 0,
+            props.anc ? 1 : 0,
+        ];
 
         if (this._features.noiseControlModeDualSide) {
             payload.push(...encodeSide(props.left));
@@ -816,21 +813,19 @@ export const GalaxyBudsSocket = GObject.registerClass({
         this._log.info('Set NcCycle');
         const payload = [];
 
-        const encodeByte = val => {
+        const encodeByte = props => {
             let b = 0x00;
 
-            if (val >> 2 & 1)
+            if (props.anc)
                 b |= 0x08;
 
-            if (val >> 0 & 1)
+            if (props.off)
                 b |= 0x04;
 
-            if (this._features.adaptiveNoiseControl) {
-                if (val >> 3 & 1)
-                    b |= 0x02;
-            }
+            if (this._features.adaptiveNoiseControl && props.adaptive)
+                b |= 0x02;
 
-            if (val >> 1 & 1)
+            if (props.ambient)
                 b |= 0x01;
 
             if (b === 0x00)
@@ -839,9 +834,9 @@ export const GalaxyBudsSocket = GObject.registerClass({
             return b;
         };
 
-        const leftVal = this._features.noiseControlModeDualSide ? props.left : props.right;
+        const left = this._features.noiseControlModeDualSide ? props.left : props.right;
 
-        payload.push(encodeByte(leftVal));
+        payload.push(encodeByte(left));
         payload.push(encodeByte(props.right));
 
         this._sendPacket(GalaxyBudsMsgIds.SET_TOUCH_AND_HOLD_NOISE_CONTROLS, payload);

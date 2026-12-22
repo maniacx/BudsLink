@@ -7,7 +7,9 @@ export default {
 
     features: {
         adaptiveNoiseControl: true,
+        advancedTouchLock: true,
         advancedTouchLockForCalls: true,
+        advancedTouchLockUseMediaControl: true,
         advancedTouchIsPinch: true,
         //  ambientCustomize: true,
         ambientExtraLoud: true,

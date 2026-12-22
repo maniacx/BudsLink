@@ -1,15 +1,12 @@
 'use strict';
-import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
 import {createLogger, getDeviceIdentifier} from '../logger.js';
 import {getBluezDeviceProxy} from '../../bluezDeviceProxy.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
-import {
-    buds2to1BatteryLevel, validateProperties, launchConfigureWindow,
-    SppUUidType, SppUUid
-} from '../deviceUtils.js';
+import {buds2to1BatteryLevel, SppUUidType, SppUUid} from '../deviceUtils.js';
+import {DeviceInfo} from '../../deviceInfo.js';
 import {MediaController} from '../mediaController.js';
 import {GalaxyBudsSocket} from './galaxyBudsSocket.js';
 import {checkForSamsungBuds} from './galaxyBudsDetector.js';
@@ -17,6 +14,8 @@ import {
     GalaxyBudsModel, GalaxyBudsModelList, GalaxyBudsAnc, BudsLegacyUUID,
     SamsungMepSppUUID, GalaxyBudsEarDetectionState
 } from './galaxyBudsConfig.js';
+
+import {ConfigureWindow} from '../../../preferences/devices/galaxyBuds/configureWindow.js';
 
 export const DeviceTypeGalaxyBuds = 'galaxyBuds';
 export const DeviceTypeGalaxyLegacy = 'galaxybudslegacy';
@@ -89,14 +88,12 @@ export const GalaxyBudsDevice = GObject.registerClass({
 
         this._features = modelData.features;
         this._touchOptions = modelData.touchOptions;
-
+        this._modelData = modelData;
 
         this._callbacks = {
             updateFirmwareInfo: this.updateFirmwareInfo.bind(this),
             updateLRSerial: this.updateLRSerial.bind(this),
             updateCaseSerial: this.updateCaseSerial.bind(this),
-            updateExtendedStatusStarted: this.updateExtendedStatusStarted.bind(this),
-            updateExtendedStatusEnded: this.updateExtendedStatusEnded.bind(this),
             updateBatteryProps: this.updateBatteryProps.bind(this),
             updateInEarState: this.updateInEarState.bind(this),
 
@@ -121,33 +118,14 @@ export const GalaxyBudsDevice = GObject.registerClass({
             updateAmbientCustomization: this.updateAmbientCustomization.bind(this),
         };
 
-        this._commonIcon = modelData.budsIcon;
-        if (this._features.caseBattery)
-            this._caseIcon = `${modelData.case}`;
-
-        this._createDefaultSettings();
-
-        const devicesList = this._settings.get_strv('galaxy-buds-list').map(JSON.parse);
-
-        if (devicesList.length === 0 ||
-                !devicesList.some(device => device.path === this._devicePath)) {
-            this._addPropsToSettings(devicesList);
-        } else {
-            validateProperties(this._settings, 'galaxy-buds-list', devicesList,
-                this._defaultsDeviceSettings, this._devicePath);
-        }
-
-        this._updateInitialValues();
-        this._monitorGalaxyBudsListGsettings(true);
+        this._initializeDeviceInfo(modelData);
         this._updateIcons();
 
         this._configureANC();
         this._configureDetectConversations();
         this._config.showSettingsButton = true;
 
-        this._ringState = 'stopped';
-        this._settingsItems['ring-state'] = this._ringState;
-        this._updateGsettings();
+        this._devInfo?.updateUI('ring-state', 'stopped');
 
         const type = this._modelId === GalaxyBudsModel.GalaxyBuds
             ? DeviceTypeGalaxyLegacy : SppUUidType;
@@ -165,410 +143,133 @@ export const GalaxyBudsDevice = GObject.registerClass({
         );
     }
 
-    _updateIcons() {
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
+    _initializeDeviceInfo(modelData) {
+        const features = [
+            {key: 'modelId', default: this._modelId, persist: true},
+            {key: 'alias', default: this._alias, persist: true},
+            {key: 'icon', default: modelData.budsIcon, persist: true},
+            {key: 'fw-version', default: this._fwVersion, persist: true},
+            {key: 'lsn', default: this._leftSerial, persist: true},
+            {key: 'rsn', default: this._rightSerial, persist: true},
+            {key: 'csn', default: this._caseSerial, persist: true},
 
-        this._config.battery1Icon = `${this._commonIcon}-left`;
-        this._config.battery2Icon = `${this._commonIcon}-right`;
+            {key: 'wear-detection-mode', default: 1, persist: true},
+            {key: 'eq-preset', default: 0, persist: true},
+            {key: 'tp-enabled', default: false, persist: true},
+            {key: 'th-left', default: 0, persist: true},
+            {key: 'th-right', default: 0, persist: true},
+            {key: 'ring-state', default: 'stopped', relay: true},
+        ];
+
+        if (this._features.caseBattery)
+            features.push({key: 'case', default: modelData.case, persist: true});
+
+        if (this._features.detectConversations)
+            features.push({key: 's2c-time', default: 0, persist: true});
+
+        if (this._features.stereoPan)
+            features.push({key: 'stereo-bal', default: 0, persist: true});
+
+        if (this._features.advancedTouchLock) {
+            features.push(
+                {key: 'tp-adv-single', default: false, persist: true},
+                {key: 'tp-adv-double', default: false, persist: true},
+                {key: 'tp-adv-triple', default: false, persist: true},
+                {key: 'tp-adv-hold', default: false, persist: true}
+            );
+        }
+
+        if (this._features.advancedTouchLockForCalls) {
+            features.push(
+                {key: 'tp-adv-call-double', default: false, persist: true},
+                {key: 'tp-adv-call-hold', default: false, persist: true}
+            );
+        }
+
+        if (this._features.lightingControl)
+            features.push({key: 'tp-lighting', default: 0, persist: true});
+
+        if (this._features.noiseControl) {
+            features.push({key: 'nc-cycle-right', default: 0, persist: true});
+
+            if (this._features.noiseControlModeDualSide)
+                features.push({key: 'nc-cycle-left', default: 0, persist: true});
+        }
+
+
+        if (this._features.ambientSidetone)
+            features.push({key: 'sidetone', default: false, persist: true});
+
+        if (this._features.noiseControlsWithOneEarbud)
+            features.push({key: 'nc-one', default: false, persist: true});
+
+        if (this._features.doubleTapVolume)
+            features.push({key: '2tap-vol', default: false, persist: true});
+
+        if (this._features.ambientCustomize) {
+            features.push(
+                {key: 'amb-enable', default: false, persist: true},
+                {key: 'amb-left', default: 0, persist: true},
+                {key: 'amb-right', default: 0, persist: true},
+                {key: 'amb-tone', default: 0, persist: true}
+            );
+        }
+
+        this._devInfo = new DeviceInfo({
+            settings: this._settings,
+            settingsKey: 'galaxy-buds-list',
+            devicePath: this._devicePath,
+            features,
+        });
+
+        const featureCallbacks = {
+            'icon': () => this._updateIcons(),
+            'case': () => this._updateIcons(),
+            'wear-detection-mode': () => this._configureMediaController(),
+            's2c-time': () => this._setDetectConversationConfig(),
+            'eq-preset': () => this._setEqPreset(),
+            'stereo-bal': () => this._setStereoBalance(),
+            'tp-enabled': () => this._setTouchpadLck(),
+            'tp-adv-single': () => this._setAdvancedTouchConfig(),
+            'tp-adv-double': () => this._setAdvancedTouchConfig(),
+            'tp-adv-triple': () => this._setAdvancedTouchConfig(),
+            'tp-adv-hold': () => this._setAdvancedTouchConfig(),
+            'tp-adv-call-double': () => this._setAdvancedTouchConfig(),
+            'tp-adv-call-hold': () => this._setAdvancedTouchConfig(),
+            'tp-lighting': () => this._setAdvancedTouchConfig(),
+            'th-left': () => this._setTouchAndHold(),
+            'th-right': () => this._setTouchAndHold(),
+            'sidetone': () => this._setAmbientSidetone(),
+            'nc-one': () => this._setNcOne(),
+            '2tap-vol': () => this._setDoubleTapVolume(),
+            'amb-enable': () => this._setAmbientCustomize(),
+            'amb-left': () => this._setAmbientCustomize(),
+            'amb-right': () => this._setAmbientCustomize(),
+            'amb-tone': () => this._setAmbientCustomize(),
+            'ring-state': () => this._setRingMyBuds(),
+            'nc-cycle-left': () => this._setNoiseControlConfig(),
+            'nc-cycle-right': () => this._setNoiseControlConfig(),
+        };
+
+        this._devInfoSignalId = this._devInfo.connect('update-device', (info, feature) => {
+            featureCallbacks[feature]?.();
+        });
+    }
+
+    _updateIcons() {
+        const commonIcon = this._devInfo.getValue('icon');
+        this._config.commonIcon = commonIcon;
+        this._config.albumArtIcon = commonIcon;
+
+        this._config.battery1Icon = `${commonIcon}-left`;
+        this._config.battery2Icon = `${commonIcon}-right`;
         this._config.battery1ShowOnDisconnect = true;
         this._config.battery2ShowOnDisconnect = true;
 
         if (this._features.caseBattery)
-            this._config.battery3Icon = this._caseIcon;
+            this._config.battery3Icon = this._devInfo.getValue('case');
 
         this.dataHandler?.setConfig(this._config);
-    }
-
-    _createDefaultSettings() {
-        this._defaultsDeviceSettings = {
-            path: this._devicePath,
-            modelId: this._modelId,
-            alias: this._alias,
-            icon: this._commonIcon,
-            'fw-version': this._fwVersion,
-            'lsn': this._leftSerial,
-            'rsn': this._rightSerial,
-            'csn': this._caseSerial,
-
-            ...this._features.caseBattery && {
-                'case': this._caseIcon,
-            },
-
-            'wear-detection-mode': 1,
-
-            ...this._features.detectConversations && {
-                's2c-time': 0,
-            },
-
-            'eq-preset': 0,
-
-            ...this._features.stereoPan && {
-                'stereo-bal': 0,
-            },
-
-            'tp-enabled': false,
-
-            ...this._features.advancedTouchLock && {
-                'tp-adv-single': false,
-                'tp-adv-double': false,
-                'tp-adv-triple': false,
-                'tp-adv-hold': false,
-            },
-
-            ...this._features.advancedTouchIsPinch && {
-                'tp-adv-swipe': false,
-            },
-
-            ...this._features.advancedTouchLockForCalls && {
-                'tp-adv-call-double': false,
-                'tp-adv-call-hold': false,
-            },
-
-            ...this._features.lightingControl && {
-                'tp-lighting': 0,
-            },
-
-            'th-left': 0,
-            'th-right': 0,
-
-            ...this._features.ncCycle && {
-                'nc-off': false,
-                'nc-ambient': false,
-                'nc-anc': false,
-                ...this._features.adaptiveNoiseControl && {
-                    'nc-adaptive': false,
-                },
-
-                ...this._features.noiseControlModeDualSide && {
-                    'nc-left-off': false,
-                    'nc-left-ambient': false,
-                    'nc-left-anc': false,
-                    ...this._features.adaptiveNoiseControl && {
-                        'nc-left-adaptive': false,
-                    },
-                },
-            },
-
-            ...this._features.ambientSidetone && {
-                'sidetone': false,
-            },
-
-            ...this._features.noiseControlsWithOneEarbud && {
-                'nc-one': false,
-            },
-
-            ...this._features.doubleTapVolume && {
-                '2tap-vol': false,
-            },
-
-            ...this._features.ambientCustomize && {
-                'amb-enable': false,
-                'amb-left': 0,
-                'amb-right': 0,
-                'amb-tone': 0,
-            },
-
-            'ring-state': 'stopped',
-        };
-    }
-
-    _addPropsToSettings(devicesList) {
-        devicesList.push(this._defaultsDeviceSettings);
-        this._settings.set_strv('galaxy-buds-list', devicesList.map(JSON.stringify));
-    }
-
-    _updateInitialValues() {
-        const devicesList = this._settings.get_strv('galaxy-buds-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        this._commonIcon = this._settingsItems['icon'];
-
-        if (this._features.caseBattery)
-            this._caseIcon = this._settingsItems['case'];
-
-        if (this._features.detectConversations)
-            this._s2cTime = this._settingsItems['s2c-time'];
-
-        this._eqPreset = this._settingsItems['eq-preset'];
-
-        if (this._features.stereoPan)
-            this._stereoBal = this._settingsItems['stereo-bal'];
-
-        this._touchEnabled = this._settingsItems['tp-enabled'];
-
-        if (this._features.advancedTouchLock) {
-            this._tpAdvLock = this._settingsItems['tp-adv-lock'];
-            this._tpAdvSingle = this._settingsItems['tp-adv-single'];
-            this._tpAdvDouble = this._settingsItems['tp-adv-double'];
-            this._tpAdvTriple = this._settingsItems['tp-adv-triple'];
-            this._tpAdvHold = this._settingsItems['tp-adv-hold'];
-        }
-
-        if (this._features.advancedTouchLockForCalls) {
-            this._tpAdvCallDouble = this._settingsItems['tp-adv-call-double'];
-            this._tpAdvCallHold = this._settingsItems['tp-adv-call-hold'];
-        }
-
-        if (this._features.lightingControl)
-            this._tpLighting = this._settingsItems['tp-lighting'];
-
-        this._thLeft = this._settingsItems['th-left'];
-        this._thRight = this._settingsItems['th-right'];
-
-        if (this._features.noiseControl) {
-            this._ncCycleRight = this._settingsItems['nc-cycle-right'];
-
-            if (this._features.noiseControlModeDualSide)
-                this._ncCycleLeft = this._settingsItems['nc-cycle-left'];
-        }
-
-        if (this._features.ambientSidetone)
-            this._sidetone = this._settingsItems['sidetone'];
-
-
-        if (this._features.noiseControlsWithOneEarbud)
-            this._ncOne = this._settingsItems['nc-one'];
-
-
-        if (this._features.doubleTapVolume)
-            this._twoTapVol = this._settingsItems['2tap-vol'];
-
-        if (this._features.ambientCustomize) {
-            this._ambEnable = this._settingsItems['amb-enable'];
-            this._ambLeft = this._settingsItems['amb-left'];
-            this._ambRight = this._settingsItems['amb-right'];
-            this._ambTone = this._settingsItems['amb-tone'];
-        }
-
-        this._wearDetectionMode = this._settingsItems['wear-detection-mode'];
-        this._ringState = 'stopped';
-    }
-
-    _updateGsettingsProps() {
-        const devicesList = this._settings.get_strv('galaxy-buds-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        const icon = this._settingsItems['icon'];
-        if (this._commonIcon !== icon) {
-            this._commonIcon = icon;
-            this._updateIcons();
-        }
-
-        if (this._features.caseBattery) {
-            const caseIcon = this._settingsItems['case'];
-            if (this._caseIcon !== caseIcon) {
-                this._caseIcon = caseIcon;
-                this._updateIcons();
-            }
-        }
-
-        const wearDetectionMode = this._settingsItems['wear-detection-mode'];
-        if (this._wearDetectionMode !== wearDetectionMode) {
-            this._wearDetectionMode = wearDetectionMode;
-            this._configureMediaController();
-        }
-
-        if (this._features.detectConversations) {
-            const s2cTime = this._settingsItems['s2c-time'];
-            if (this._s2cTime !== s2cTime) {
-                this._s2cTime = s2cTime;
-                this._setDetectConversationConfig();
-            }
-        }
-
-        const eqPreset = this._settingsItems['eq-preset'];
-        if (this._eqPreset !== eqPreset) {
-            this._eqPreset = eqPreset;
-            this._setEqPreset();
-        }
-
-        if (this._features.stereoPan) {
-            const stereoBal = this._settingsItems['stereo-bal'];
-            if (this._stereoBal !== stereoBal) {
-                this._stereoBal = stereoBal;
-                this._setStereoBalance();
-            }
-        }
-
-        const tpLock = this._settingsItems['tp-enabled'];
-        if (this._touchEnabled !== tpLock) {
-            this._touchEnabled = tpLock;
-            if (this._features.advancedTouchLock || this._features.advancedTouchIsPinch)
-                this._setAdvancedTouchConfig();
-            else
-                this._setTouchpadLock();
-        }
-
-        if (this._features.advancedTouchLock) {
-            const tpAdvSingle = this._settingsItems['tp-adv-single'];
-            if (this._tpAdvSingle !== tpAdvSingle) {
-                this._tpAdvSingle = tpAdvSingle;
-                this._setAdvancedTouchConfig();
-            }
-
-            const tpAdvDouble = this._settingsItems['tp-adv-double'];
-            if (this._tpAdvDouble !== tpAdvDouble) {
-                this._tpAdvDouble = tpAdvDouble;
-                this._setAdvancedTouchConfig();
-            }
-
-            const tpAdvTriple = this._settingsItems['tp-adv-triple'];
-            if (this._tpAdvTriple !== tpAdvTriple) {
-                this._tpAdvTriple = tpAdvTriple;
-                this._setAdvancedTouchConfig();
-            }
-
-            const tpAdvHold = this._settingsItems['tp-adv-hold'];
-            if (this._tpAdvHold !== tpAdvHold) {
-                this._tpAdvHold = tpAdvHold;
-                this._setAdvancedTouchConfig();
-            }
-        }
-
-        if (this._features.advancedTouchLockForCalls) {
-            const tpAdvCallDouble = this._settingsItems['tp-adv-call-double'];
-            if (this._tpAdvCallDouble !== tpAdvCallDouble) {
-                this._tpAdvCallDouble = tpAdvCallDouble;
-                this._setAdvancedTouchConfig();
-            }
-
-            const tpAdvCallHold = this._settingsItems['tp-adv-call-hold'];
-            if (this._tpAdvCallHold !== tpAdvCallHold) {
-                this._tpAdvCallHold = tpAdvCallHold;
-                this._setAdvancedTouchConfig();
-            }
-        }
-
-        if (this._features.lightingControl) {
-            const tpLighting = this._settingsItems['tp-lighting'];
-            if (this._tpLighting !== tpLighting) {
-                this._tpLighting = tpLighting;
-                this._setAdvancedTouchConfig();
-            }
-        }
-
-        const thLeft = this._settingsItems['th-left'];
-        if (this._thLeft !== thLeft) {
-            this._thLeft = thLeft;
-            this._setTouchAndHold();
-        }
-
-        const thRight = this._settingsItems['th-right'];
-        if (this._thRight !== thRight) {
-            this._thRight = thRight;
-            this._setTouchAndHold();
-        }
-
-        if (this._features.noiseControl) {
-            const ncCycleRight = this._settingsItems['nc-cycle-right'];
-            if (this._ncCycleRight !== ncCycleRight) {
-                this._ncCycleRight = ncCycleRight;
-                this._setNoiseControlConfig();
-            }
-
-            if (this._features.noiseControlModeDualSide) {
-                const ncCycleLeft = this._settingsItems['nc-cycle-left'];
-                if (this._ncCycleLeft !== ncCycleLeft) {
-                    this._ncCycleLeft = ncCycleLeft;
-                    this._setNoiseControlConfig();
-                }
-            }
-        }
-
-        if (this._features.ambientSidetone) {
-            const sidetone = this._settingsItems['sidetone'];
-            if (this._sidetone !== sidetone) {
-                this._sidetone = sidetone;
-                this._setAmbientSidetone();
-            }
-        }
-
-        if (this._features.noiseControlsWithOneEarbud) {
-            const ncOne = this._settingsItems['nc-one'];
-            if (this._ncOne !== ncOne) {
-                this._ncOne = ncOne;
-                this._configureANC();
-                this._setNcOneEarbud();
-            }
-        }
-
-        if (this._features.doubleTapVolume) {
-            const twoTapVol = this._settingsItems['2tap-vol'];
-            if (this._twoTapVol !== twoTapVol) {
-                this._twoTapVol = twoTapVol;
-                this._setDoubleTapVolume();
-            }
-        }
-
-        if (this._features.ambientCustomize) {
-            const ambEnable = this._settingsItems['amb-enable'];
-            if (this._ambEnable !== ambEnable) {
-                this._ambEnable = ambEnable;
-                this._setAmbientCustomize();
-            }
-
-            const ambLeft = this._settingsItems['amb-left'];
-            if (this._ambLeft !== ambLeft) {
-                this._ambLeft = ambLeft;
-                this._setAmbientCustomize();
-            }
-
-            const ambRight = this._settingsItems['amb-right'];
-            if (this._ambRight !== ambRight) {
-                this._ambRight = ambRight;
-                this._setAmbientCustomize();
-            }
-
-            const ambTone = this._settingsItems['amb-tone'];
-            if (this._ambTone !== ambTone) {
-                this._ambTone = ambTone;
-                this._setAmbientCustomize();
-            }
-        }
-
-        const state = this._settingsItems['ring-state'];
-
-        if (this._ringState !== state) {
-            this._ringState = state;
-            this._setRingMyBuds(state);
-        }
-    }
-
-    _monitorGalaxyBudsListGsettings(monitor) {
-        if (monitor) {
-            if (this._settingsHandlerId)
-                this._settings?.disconnect(this._settingsHandlerId);
-
-            this._settingsHandlerId = this._settings?.connect('changed::galaxy-buds-list', () =>
-                this._updateGsettingsProps());
-        } else {
-            if (this._settingsHandlerId)
-                this._settings?.disconnect(this._settingsHandlerId);
-            this._settingsHandlerId = null;
-        }
-    }
-
-    _updateGsettings() {
-        this._monitorGalaxyBudsListGsettings(false);
-
-        const currentList = this._settings.get_strv('galaxy-buds-list').map(JSON.parse);
-        const index = currentList.findIndex(d => d.path === this._devicePath);
-
-        if (index !== -1) {
-            currentList[index] = this._settingsItems;
-            this._settings.set_strv('galaxy-buds-list', currentList.map(JSON.stringify));
-        }
-
-        this._monitorGalaxyBudsListGsettings(true);
     }
 
     _configureANC() {
@@ -681,15 +382,6 @@ export const GalaxyBudsDevice = GObject.registerClass({
         this._config.toggle2Button2Name = _('Off');
     }
 
-    updateExtendedStatusStarted() {
-        this._monitorGalaxyBudsListGsettings(false);
-    }
-
-    updateExtendedStatusEnded() {
-        this._monitorGalaxyBudsListGsettings(true);
-        this._updateGsettings();
-    }
-
     _startConfiguration(battInfo) {
         const bat1level = battInfo.battery1Level  ?? 0;
         const bat2level = battInfo.battery2Level  ?? 0;
@@ -744,28 +436,19 @@ export const GalaxyBudsDevice = GObject.registerClass({
 
     updateFirmwareInfo(fwVersion) {
         this._fwVersion = fwVersion;
-        if (this._settingsItems) {
-            this._settingsItems['fw-version'] = fwVersion;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('fw-version', fwVersion);
     }
 
     updateLRSerial(left, right) {
         this._leftSerial = left;
         this._rightSerial = right;
-        if (this._settingsItems) {
-            this._settingsItems['lsn'] = left;
-            this._settingsItems['rsn'] = right;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('lsn', left);
+        this._devInfo?.updateUI('rsn', right);
     }
 
     updateCaseSerial(caseSn) {
         this._caseSerial = caseSn;
-        if (this._settingsItems) {
-            this._settingsItems['csn'] = caseSn;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('csn', caseSn);
     }
 
     updateBatteryProps(props) {
@@ -979,69 +662,55 @@ export const GalaxyBudsDevice = GObject.registerClass({
         if (!this._features.detectConversations)
             return;
 
-        if (this._s2cTime !== duration) {
-            this._s2cTime = duration;
-            this._settingsItems['s2c-time'] = duration;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('s2c-time', duration);
     }
 
     _setDetectConversationConfig() {
         if (!this._features.detectConversations)
             return;
 
-        this._galaxyBudsSocket.setDetectConversationsDuration(this._s2cTime);
+        const duration = this._devInfo.getValue('s2c-time');
+        this._galaxyBudsSocket.setDetectConversationsDuration(duration);
     }
 
     updateEqPresets(presetCode) {
-        if (this._eqPreset !== presetCode) {
-            this._eqPreset = presetCode;
-            this._settingsItems['eq-preset'] = presetCode;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('eq-preset', presetCode);
     }
 
     _setEqPreset() {
-        this._galaxyBudsSocket.setEqPresets(this._eqPreset);
+        const presetCode = this._devInfo.getValue('eq-preset');
+        this._galaxyBudsSocket.setEqPresets(presetCode);
     }
 
     updateStereoBal(level) {
         if (!this._features.stereoPan)
             return;
 
-        if (this._stereoBal !== level) {
-            this._stereoBal = level;
-            this._settingsItems['stereo-bal'] = level;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('stereo-bal', level);
     }
 
     _setStereoBalance() {
         if (!this._features.stereoPan)
             return;
 
-        this._galaxyBudsSocket.setStereoBalance(this._stereoBal);
+        const level = this._devInfo.getValue('stereo-bal');
+        this._galaxyBudsSocket.setStereoBalance(level);
     }
 
     updateTouchpadLock(lockEnabled) {
         const touchEnabled = !lockEnabled;
-        if (this._touchEnabled !== touchEnabled) {
-            this._touchEnabled = touchEnabled;
-            this._settingsItems['tp-enabled'] = touchEnabled;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('tp-enabled', touchEnabled);
     }
 
     _setTouchpadLock() {
-        const lockEnabled = !this._touchEnabled;
+        const touchEnabled = this._devInfo.getValue('tp-enabled');
+        const lockEnabled = !touchEnabled;
         this._galaxyBudsSocket.setTouchPadLock(lockEnabled);
     }
 
     updateAdvanceTouchpadLock(touchProps) {
         if (!this._features.advancedTouchLock && !this._features.advancedTouchIsPinch)
             return;
-
-        let update = false;
 
         if (this._features.advancedTouchLock) {
             const touchEnabled = !touchProps.touchpadLock;
@@ -1050,86 +719,45 @@ export const GalaxyBudsDevice = GObject.registerClass({
             const triple = touchProps.tripleTapOn;
             const hold = touchProps.touchHoldOn;
 
-            if (this._touchEnabled !== touchEnabled) {
-                this._touchEnabled = touchEnabled;
-                this._settingsItems['tp-enabled'] = touchEnabled;
-                update = true;
-            }
-
-            if (this._tpAdvSingle !== single) {
-                this._tpAdvSingle = single;
-                this._settingsItems['tp-adv-single'] = single;
-                update = true;
-            }
-
-            if (this._tpAdvDouble !== dbl) {
-                this._tpAdvDouble = dbl;
-                this._settingsItems['tp-adv-double'] = dbl;
-                update = true;
-            }
-
-            if (this._tpAdvTriple !== triple) {
-                this._tpAdvTriple = triple;
-                this._settingsItems['tp-adv-triple'] = triple;
-                update = true;
-            }
-
-            if (this._tpAdvHold !== hold) {
-                this._tpAdvHold = hold;
-                this._settingsItems['tp-adv-hold'] = hold;
-                update = true;
-            }
+            this._devInfo?.updateUI('tp-enabled', touchEnabled);
+            this._devInfo?.updateUI('tp-adv-single', single);
+            this._devInfo?.updateUI('tp-adv-double', dbl);
+            this._devInfo?.updateUI('tp-adv-triple', triple);
+            this._devInfo?.updateUI('tp-adv-hold', hold);
         } else {
             const single = touchProps.singleTapOn;
             const dbl = touchProps.doubleTapOn;
             const triple = touchProps.tripleTapOn;
 
             const mediaEnabled = single && dbl && triple;
-            if (this._touchEnabled !== mediaEnabled) {
-                this._touchEnabled = mediaEnabled;
-                this._settingsItems['tp-enabled'] = mediaEnabled;
-                update = true;
-            }
+            this._devInfo?.updateUI('tp-enabled', mediaEnabled);
         }
 
         if (this._features.advancedTouchLockForCalls) {
             const callDouble = touchProps.doubleTapForCallOn;
             const callHold = touchProps.touchHoldOnForCallOff;
 
-            if (this._tpAdvCallDouble !== callDouble) {
-                this._tpAdvCallDouble = callDouble;
-                this._settingsItems['tp-adv-call-double'] = callDouble;
-                update = true;
-            }
-
-            if (this._tpAdvCallHold !== callHold) {
-                this._tpAdvCallHold = callHold;
-                this._settingsItems['tp-adv-call-hold'] = callHold;
-                update = true;
-            }
+            this._devInfo?.updateUI('tp-adv-call-double', callDouble);
+            this._devInfo?.updateUI('tp-adv-call-hold', callHold);
         }
 
         if (this._features.lightingControl && touchProps.lightingMode) {
             const lighting = touchProps.lightingMode;
 
-            if (this._tpLighting !== lighting) {
-                this._tpLighting = lighting;
-                this._settingsItems['tp-lighting'] = lighting;
-                update = true;
-            }
+            this._devInfo?.updateUI('tp-lighting', lighting);
         }
-
-        if (update)
-            this._updateGsettings();
     }
 
     updateLightingMode(lighting) {
-        if (this._features.lightingControl) {
-            if (this._tpLighting !== lighting) {
-                this._tpLighting = lighting;
-                this._settingsItems['tp-lighting'] = lighting;
-            }
-        }
+        if (this._features.lightingControl)
+            this._devInfo?.updateUI('tp-lighting', lighting);
+    }
+
+    _setTouchpadLck() {
+        if (this._features.advancedTouchLock || this._features.advancedTouchIsPinch)
+            this._setAdvancedTouchConfig();
+        else
+            this._setTouchpadLock();
     }
 
     _setAdvancedTouchConfig() {
@@ -1138,54 +766,43 @@ export const GalaxyBudsDevice = GObject.registerClass({
 
         const props = {};
         if (this._features.advancedTouchLock) {
-            props.touchpadLock = !this._touchEnabled;
-            props.singleTapOn = this._tpAdvSingle;
-            props.doubleTapOn = this._tpAdvDouble;
-            props.tripleTapOn = this._tpAdvTriple;
-            props.touchHoldOn = this._tpAdvHold;
+            props.touchpadLock = !this._devInfo.getValue('tp-enabled');
+            props.singleTapOn = this._devInfo.getValue('tp-adv-single');
+            props.doubleTapOn = this._devInfo.getValue('tp-adv-double');
+            props.tripleTapOn = this._devInfo.getValue('tp-adv-triple');
+            props.touchHoldOn = this._devInfo.getValue('tp-adv-hold');
         } else {
+            const touchEnabled = this._devInfo.getValue('tp-enabled');
             props.touchpadLock = true;
-            props.singleTapOn = this._touchEnabled;
-            props.doubleTapOn = this._touchEnabled;
-            props.tripleTapOn = this._touchEnabled;
+            props.singleTapOn = touchEnabled;
+            props.doubleTapOn = touchEnabled;
+            props.tripleTapOn = touchEnabled;
             props.touchHoldOn = true;
         }
 
         if (this._features.advancedTouchLockForCalls) {
-            props.doubleTapForCallOn = this._tpAdvCallDouble;
-            props.touchHoldOnForCallOff = this._tpAdvCallHold;
+            props.doubleTapForCallOn = this._devInfo.getValue('tp-adv-call-double');
+            props.touchHoldOnForCallOff = this._devInfo.getValue('tp-adv-call-hold');
         }
 
         if (this._features.lightingControl)
-            props.lightingMode = this._tpLighting;
+            props.lightingMode = this._devInfo.getValue('tp-lighting');
 
         this._galaxyBudsSocket.setTouchPadAdvance(props);
     }
 
     updateTouchpadOptionL(leftMode) {
-        if (!this._features.touchAndHold)
-            return;
-
-        if (this._thLeft !== leftMode) {
-            this._thLeft = leftMode;
-            this._settingsItems['th-left'] = leftMode;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('th-left', leftMode);
     }
 
     updateTouchpadOptionR(rightMode) {
-        if (!this._features.touchAndHold)
-            return;
-
-        if (this._thRight !== rightMode) {
-            this._thRight = rightMode;
-            this._settingsItems['th-right'] = rightMode;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('th-right', rightMode);
     }
 
     _setTouchAndHold() {
-        const props = {left: this._thLeft, right: this._thRight};
+        const left = this._devInfo.getValue('th-left');
+        const right = this._devInfo.getValue('th-right');
+        const props = {left, right};
         this._galaxyBudsSocket.setTouchAndHoldLRModes(props);
     }
 
@@ -1193,44 +810,42 @@ export const GalaxyBudsDevice = GObject.registerClass({
         if (!this._features.noiseControl)
             return;
 
-        const rightVal =
-        (props.off ? 1 : 0) << 0 |
-        (props.ambient ? 1 : 0) << 1 |
-        (props.anc ? 1 : 0) << 2 |
-        (this._features.adaptiveNoiseControl ? (props.adaptive ? 1 : 0) << 3 : 0);
+        const rightVal = (props.off ? 1 : 0) << 0 | (props.ambient ? 1 : 0) << 1 |
+            (props.anc ? 1 : 0) << 2 |
+            (this._features.adaptiveNoiseControl ? (props.adaptive ? 1 : 0) << 3 : 0);
 
         const leftVal =
-        !this._features.noiseControlModeDualSide ? rightVal
-            : (props.leftOff ? 1 : 0) << 0 |
-             (props.leftAmbient ? 1 : 0) << 1 |
-             (props.leftAnc ? 1 : 0) << 2 |
-             (this._features.adaptiveNoiseControl ? (props.leftAdaptive ? 1 : 0) << 3 : 0);
+            !this._features.noiseControlModeDualSide ? rightVal : (props.leftOff ? 1 : 0) << 0 |
+                (props.leftAmbient ? 1 : 0) << 1 | (props.leftAnc ? 1 : 0) << 2 |
+                (this._features.adaptiveNoiseControl ? (props.leftAdaptive ? 1 : 0) << 3 : 0);
 
-        let update = false;
+        this._devInfo?.updateUI('nc-cycle-right', rightVal);
 
-        if (this._ncCycleRight !== rightVal) {
-            this._ncCycleRight = rightVal;
-            this._settingsItems['nc-cycle-right'] = rightVal;
-            update = true;
-        }
-
-        if (this._ncCycleLeft !== leftVal) {
-            this._ncCycleLeft = leftVal;
-            this._settingsItems['nc-cycle-left'] = leftVal;
-            update = true;
-        }
-
-        if (update)
-            this._updateGsettings();
+        if (this._features.noiseControlModeDualSide)
+            this._devInfo?.updateUI('nc-cycle-left', leftVal);
     }
-
 
     _setNoiseControlConfig() {
         if (!this._features.noiseControl)
             return;
 
-        const right = this._ncCycleRight;
-        const left = this._features.noiseControlModeDualSide ? this._ncCycleLeft : null;
+        const rightVal = this._devInfo.getValue('nc-cycle-right');
+        const leftVal = this._features.noiseControlModeDualSide
+            ? this._devInfo.getValue('nc-cycle-left') : rightVal;
+
+        const right = {
+            off: !!(rightVal & 1 << 0),
+            ambient: !!(rightVal & 1 << 1),
+            anc: !!(rightVal & 1 << 2),
+            adaptive: !!(rightVal & 1 << 3),
+        };
+
+        const left = {
+            off: !!(leftVal & 1 << 0),
+            ambient: !!(leftVal & 1 << 1),
+            anc: !!(leftVal & 1 << 2),
+            adaptive: !!(leftVal & 1 << 3),
+        };
 
         const payload = {right, left};
 
@@ -1240,41 +855,39 @@ export const GalaxyBudsDevice = GObject.registerClass({
             this._galaxyBudsSocket.setNcCycleLegacy(payload);
     }
 
-
     updateSideToneEnabled(level) {
         if (!this._features.ambientSidetone)
             return;
 
-        if (this._sidetone !== level) {
-            this._sidetone = level;
-            this._settingsItems['sidetone'] = level;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('sidetone', level);
     }
 
     _setAmbientSidetone() {
         if (!this._features.ambientSidetone)
             return;
 
-        this._galaxyBudsSocket.setSideTone(this._sidetone);
+        const level = this._devInfo.getValue('sidetone');
+        this._galaxyBudsSocket.setSideTone(level);
     }
 
     updateNoiseControlsWithOneEarbud(enabled) {
         if (!this._features.noiseControlsWithOneEarbud)
             return;
 
-        if (this._ncOne !== enabled) {
-            this._ncOne = enabled;
-            this._settingsItems['nc-one'] = enabled;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('nc-one', enabled);
+    }
+
+    _setNcOne() {
+        this._configureANC();
+        this._setNcOneEarbud();
     }
 
     _setNcOneEarbud() {
         if (!this._features.noiseControlsWithOneEarbud)
             return;
 
-        this._galaxyBudsSocket.setNoiseControlsWithOneEarbud(!!this._ncOne);
+        const enabled = this._devInfo.getValue('nc-one');
+        this._galaxyBudsSocket.setNoiseControlsWithOneEarbud(enabled);
     }
 
 
@@ -1283,52 +896,25 @@ export const GalaxyBudsDevice = GObject.registerClass({
         if (!this._features.doubleTapVolume)
             return;
 
-        if (this._twoTapVol !== enabled) {
-            this._twoTapVol = enabled;
-            this._settingsItems['2tap-vol'] = enabled;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('2tap-vol', enabled);
     }
 
     _setDoubleTapVolume() {
         if (!this._features.doubleTapVolume)
             return;
 
-        this._galaxyBudsSocket.setOutsideDoubleTap(!!this._twoTapVol);
+        const enabled = this._devInfo.getValue('2tap-vol');
+        this._galaxyBudsSocket.setOutsideDoubleTap(enabled);
     }
 
     updateAmbientCustomization(props) {
         if (!this._features.ambientCustomize)
             return;
 
-        let update = false;
-
-        if (this._ambEnable !== props.enable) {
-            this._ambEnable = props.enable;
-            this._settingsItems['amb-enable'] = props.enable;
-            update = true;
-        }
-
-        if (this._ambLeft !== props.leftVolume) {
-            this._ambLeft = props.leftVolume;
-            this._settingsItems['amb-left'] = props.leftVolume;
-            update = true;
-        }
-
-        if (this._ambRight !== props.rightVolume) {
-            this._ambRight = props.rightVolume;
-            this._settingsItems['amb-right'] = props.rightVolume;
-            update = true;
-        }
-
-        if (this._ambTone !== props.soundtone) {
-            this._ambTone = props.soundtone;
-            this._settingsItems['amb-tone'] = props.soundtone;
-            update = true;
-        }
-
-        if (update)
-            this._updateGsettings();
+        this._devInfo?.updateUI('amb-enable', props.enable);
+        this._devInfo?.updateUI('amb-left', props.leftVolume);
+        this._devInfo?.updateUI('amb-right', props.rightVolume);
+        this._devInfo?.updateUI('amb-tone', props.soundtone);
     }
 
     _setAmbientCustomize() {
@@ -1336,37 +922,49 @@ export const GalaxyBudsDevice = GObject.registerClass({
             return;
 
         const props = {
-            enable: this._ambEnable,
-            leftVolume: this._ambLeft,
-            rightVolume: this._ambRight,
-            soundtone: this._ambTone,
+            enable: this._devInfo.getValue('amb-enable'),
+            leftVolume: this._devInfo.getValue('amb-left'),
+            rightVolume: this._devInfo.getValue('amb-right'),
+            soundtone: this._devInfo.getValue('amb-tone'),
         };
 
         this._galaxyBudsSocket.setCustomizeAmbientSound(props);
     }
 
-    _setRingMyBuds(state) {
+    _setRingMyBuds() {
+        const state = this._devInfo.getValue('ring-state');
         this._galaxyBudsSocket?.setRingMyBuds(state);
     }
 
     _settingsButtonClicked() {
-        this._configureWindowLauncherCancellable = new Gio.Cancellable();
-        launchConfigureWindow(this._devicePath, 'galaxyBuds', this._extPath,
-            this._configureWindowLauncherCancellable);
-        this._configureWindowLauncherCancellable = null;
+        if (this._configureWindow) {
+            this._configureWindow.present();
+        } else {
+            this._configureWindow = new ConfigureWindow(this._devInfo, this._modelData);
+            this._configureWindow.connect('close-request', () => {
+                this._configureWindow = null;
+            });
+            this._configureWindow.present();
+        }
     }
 
     destroy() {
+        this._configureWindow?.close();
+        this._configureWindow = null;
+
         this._galaxyBudsSocket?.destroy();
         this._galaxyBudsSocket = null;
-        this._bluezDeviceProxy = null;
+
+        if (this._devInfoSignalId)
+            this._devInfo?.disconnect(this._devInfoSignalId);
+        this._devInfoSignalId = null;
+        this._devInfo = null;
+
         if (this._dataHandlerId)
             this.dataHandler?.disconnect(this._dataHandlerId);
         this._dataHandlerId = null;
         this.dataHandler = null;
-        if (this._settingsHandlerId)
-            this._settings?.disconnect(this._settingsHandlerId);
-        this._settingsHandlerId = null;
+
         this._mediaController?.destroy();
         this._mediaController = null;
         this._settings = null;

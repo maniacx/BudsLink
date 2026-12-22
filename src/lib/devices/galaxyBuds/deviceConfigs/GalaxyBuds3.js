@@ -6,7 +6,9 @@ export default {
     name: 'Galaxy Buds3',
 
     features: {
+        advancedTouchLock: true,
         advancedTouchLockForCalls: true,
+        advancedTouchLockUseMediaControl: true,
         advancedTouchIsPinch: true,
         bixbyWakeup: true,
         callPathControl: true,
