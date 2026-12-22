@@ -261,6 +261,12 @@
         <file>lib/devices/cambridgeBuds/deviceConfigs/MelomaniaA100.js</file>
         <file>preferences/devices/cambridgeBuds/configureWindow.js</file>
 
+        <file>lib/devices/jabraBuds/jabraBudsConfig.js</file>
+        <file>lib/devices/jabraBuds/jabraBudsDevice.js</file>
+        <file>lib/devices/jabraBuds/jabraBudsSocket.js</file>
+        <file>lib/devices/jabraBuds/deviceConfigs/JabraElite3.js</file>
+        <file>preferences/devices/jabraBuds/configureWindow.js</file>
+
         <file>lib/devices/montblancBuds/montblancBudsConfig.js</file>
         <file>lib/devices/montblancBuds/montblancBudsDevice.js</file>
         <file>lib/devices/montblancBuds/montblancBudsSocket.js</file>

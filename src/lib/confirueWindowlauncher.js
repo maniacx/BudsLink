@@ -11,6 +11,7 @@ import * as EdifierBuds from '../preferences/devices/edifierBuds/configureWindow
 import * as OneMoreBuds from '../preferences/devices/oneMoreBuds/configureWindow.js';
 import * as OpoBuds from '../preferences/devices/opoBuds/configureWindow.js';
 import * as CambridgeBuds from '../preferences/devices/cambridgeBuds/configureWindow.js';
+import * as JabraBuds from '../preferences/devices/jabraBuds/configureWindow.js';
 import * as Soundcore from '../preferences/devices/soundcore/configureWindow.js';
 import * as Gfps from '../preferences/devices/gfps/configureWindow.js';
 
@@ -85,6 +86,10 @@ export function createConfigureWindow({
         case 'cambridgeBuds':
             Prefs = CambridgeBuds;
             schemaKey = 'cambridge-buds-list';
+            break;
+        case 'jabraBuds':
+            Prefs = JabraBuds;
+            schemaKey = 'jabra-buds-list';
             break;
         case 'soundcore':
             Prefs = Soundcore;
