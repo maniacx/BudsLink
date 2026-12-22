@@ -6,7 +6,9 @@ import {gettext as _} from 'gettext';
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 import {DropDownRowWidget} from './../../widgets/dropDownRowWidget.js';
 import {EqualizerWidget} from './../../widgets/equalizerWidget.js';
-import {JabraBudsModelList} from '../../../lib/devices/jabraBuds/jabraBudsConfig.js';
+import {
+    JabraBudsModelList, ButtonAction
+} from '../../../lib/devices/jabraBuds/jabraBudsConfig.js';
 
 const SettingsKey = 'jabra-buds-list';
 
@@ -157,6 +159,41 @@ export const ConfigureWindow = GObject.registerClass({
             });
         }
 
+        if ('sidetone' in this._settingsItems) {
+            const callGroup = new Adw.PreferencesGroup({title: _('Calls')});
+            page.add(callGroup);
+
+            this._sidetoneRow = new Adw.SwitchRow({
+                title: _('Sidetone'),
+                subtitle: _('Hear your own voice during calls'),
+                active: this._settingsItems['sidetone'],
+            });
+            this._sidetoneRow.connect('notify::active', () => {
+                if (this._sidetoneRow.active !== this._settingsItems['sidetone'])
+                    this._updateGsettings('sidetone', this._sidetoneRow.active);
+            });
+            callGroup.add(this._sidetoneRow);
+        }
+
+        if ('button-action' in this._settingsItems) {
+            const controlsGroup = new Adw.PreferencesGroup({title: _('Controls')});
+            page.add(controlsGroup);
+
+            this._buttonDropdown = new DropDownRowWidget({
+                title: _('Assistant Button'),
+                subtitle: _('Double press on the left earbud, needs a phone'),
+                options: [_('Voice Assistant'), _('Spotify'), _('No Action')],
+                values: [ButtonAction.VOICE_ASSISTANT, ButtonAction.SPOTIFY, ButtonAction.DISABLED],
+                initialValue: this._settingsItems['button-action'],
+            });
+            this._buttonDropdown.connect('notify::selected-item', () => {
+                const action = this._buttonDropdown.selected_item;
+                if (action !== undefined && action !== this._settingsItems['button-action'])
+                    this._updateGsettings('button-action', action);
+            });
+            controlsGroup.add(this._buttonDropdown);
+        }
+
         const settingSignalId = this._settings.connect(`changed::${SettingsKey}`, () => {
             this._settingsItems = this._readSettingsItems();
             if (!this._settingsItems)
@@ -166,6 +203,12 @@ export const ConfigureWindow = GObject.registerClass({
 
             if (this._eqDropdown)
                 this._eqDropdown.selected_item = this._settingsItems['eq-preset'];
+
+            if (this._sidetoneRow)
+                this._sidetoneRow.active = this._settingsItems['sidetone'];
+
+            if (this._buttonDropdown)
+                this._buttonDropdown.selected_item = this._settingsItems['button-action'];
 
             if (this._eq && this._settingsItems['eq-custom'])
                 this._eq.setValues(this._settingsItems['eq-custom']);

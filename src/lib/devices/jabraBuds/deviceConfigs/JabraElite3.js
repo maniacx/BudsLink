@@ -30,6 +30,9 @@ export default {
         modes: ['off', 'transparency'],
     },
 
+    sidetone: true,
+    buttonAction: true,
+
     albumArtIcon: 'earbuds',
     budsIcon: 'earbuds',
 };

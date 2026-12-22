@@ -10,7 +10,7 @@ import {
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {getBluezDeviceProxy} from '../../bluezDeviceProxy.js';
 import {JabraBudsSocket} from './jabraBudsSocket.js';
-import {JabraBudsModelList, HearThrough} from './jabraBudsConfig.js';
+import {JabraBudsModelList, HearThrough, ButtonAction} from './jabraBudsConfig.js';
 
 export const DeviceTypeJabraBuds = 'jabraBuds';
 
@@ -68,6 +68,8 @@ export const JabraBudsDevice = GObject.registerClass({
             updateBatteryProps: this.updateBatteryProps.bind(this),
             updateHearThrough: this.updateHearThrough.bind(this),
             updateEqGains: this.updateEqGains.bind(this),
+            updateSidetone: this.updateSidetone.bind(this),
+            updateButtonAction: this.updateButtonAction.bind(this),
         };
 
         const profile = {type: SppUUidType, uuid: SppUUid};
@@ -90,6 +92,8 @@ export const JabraBudsDevice = GObject.registerClass({
                 'eq-custom':
                     new Array(this._modelData.eq.bands).fill(0),
             },
+            ...m.sidetone && {sidetone: true},
+            ...m.buttonAction && {'button-action': ButtonAction.VOICE_ASSISTANT},
         };
         this._defaultsDeviceSettings = defaults;
 
@@ -159,6 +163,18 @@ export const JabraBudsDevice = GObject.registerClass({
             const gains = items['eq-custom'];
             this._state['eq-custom'] = items['eq-custom'];
             this._socket?.setEqGains(gains);
+        }
+
+        if ('sidetone' in items && this._state['sidetone'] !== undefined &&
+                items['sidetone'] !== this._state['sidetone']) {
+            this._state['sidetone'] = items['sidetone'];
+            this._socket?.setSidetone(items['sidetone']);
+        }
+
+        if ('button-action' in items && this._state['button-action'] !== undefined &&
+                items['button-action'] !== this._state['button-action']) {
+            this._state['button-action'] = items['button-action'];
+            this._socket?.setButtonAction(items['button-action']);
         }
     }
 
@@ -278,6 +294,17 @@ export const JabraBudsDevice = GObject.registerClass({
         }
 
         this._reportState('eq-custom', gains);
+    }
+
+    updateSidetone(enabled) {
+        this._reportState('sidetone', enabled);
+    }
+
+    updateButtonAction(action) {
+        if (Object.values(ButtonAction).includes(action))
+            this._reportState('button-action', action);
+        else
+            this._log.info(`Unknown button action ${hexBytes(action)}`);
     }
 
     destroy() {

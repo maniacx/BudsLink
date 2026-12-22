@@ -6,7 +6,8 @@ import {createLogger, getDeviceIdentifier, hexBytes} from '../logger.js';
 import {SocketHandler} from '../socketByProfile.js';
 import {
     GAIA_SOF, GAIA_VERSION_V3, GAIA_FLAG_CHECKSUM, GAIA_FLAG_LENGTH_16, GAIA_HEADER_LEN,
-    Vendor, QcCmd, QcRsp, QcNtf, QcFeatureEq, JabraCmd, JabraRsp, JabraNtf, JabraFeature
+    Vendor, QcCmd, QcRsp, QcNtf, QcFeatureEq, JabraCmd, JabraRsp, JabraNtf, JabraFeature,
+    Sidetone
 } from './jabraBudsConfig.js';
 
 const TX_INTERVAL_MS = 100;
@@ -42,6 +43,12 @@ export const JabraBudsSocket = GObject.registerClass({
         this.requestBattery();
         this._jabra(JabraCmd.GET_HEARTHROUGH, [0x00]);
         this._requestEq();
+        if (this._modelData.sidetone) {
+            this._jabra(JabraCmd.REGISTER_NOTIFICATION, [JabraFeature.SIDETONE]);
+            this._jabra(JabraCmd.GET_SIDETONE);
+        }
+        if (this._modelData.buttonAction)
+            this._jabra(JabraCmd.GET_BUTTON_ACTION);
 
         if (!this._batteryPollId) {
             this._batteryPollId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,
@@ -164,6 +171,14 @@ export const JabraBudsSocket = GObject.registerClass({
                 command === JabraNtf.HEARTHROUGH_CHANGED) {
             if (payload.length > 0)
                 this._callbacks.updateHearThrough(payload[0]);
+        } else if (command === JabraRsp.GET_SIDETONE || command === JabraRsp.SET_SIDETONE ||
+                command === JabraNtf.SIDETONE_CHANGED) {
+            if (payload[0] === Sidetone.ON || payload[0] === Sidetone.OFF)
+                this._callbacks.updateSidetone(payload[0] === Sidetone.ON);
+        } else if (command === JabraRsp.GET_BUTTON_ACTION ||
+                command === JabraRsp.SET_BUTTON_ACTION) {
+            if (payload.length > 0)
+                this._callbacks.updateButtonAction(payload[0]);
         } else if (command >> 7 === (JabraFeature.BATTERY << 2 | 1)) {
             this.requestBattery();
         }
@@ -196,6 +211,14 @@ export const JabraBudsSocket = GObject.registerClass({
 
     setHearThrough(value) {
         this._jabra(JabraCmd.SET_HEARTHROUGH, [value]);
+    }
+
+    setSidetone(enabled) {
+        this._jabra(JabraCmd.SET_SIDETONE, [enabled ? Sidetone.ON : Sidetone.OFF]);
+    }
+
+    setButtonAction(action) {
+        this._jabra(JabraCmd.SET_BUTTON_ACTION, [action]);
     }
 
     setEqGains(gains) {
