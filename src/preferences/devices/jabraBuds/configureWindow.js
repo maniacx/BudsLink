@@ -122,6 +122,7 @@ export const ConfigureWindow = GObject.registerClass({
                     freqs,
                     initialValues,
                     range,
+                    bandRanges: this._modelData.eq.bandRanges,
                     step: 0.1,
                     digits: 1,
                     topBarTitle: _('Frequency (Hz)'),

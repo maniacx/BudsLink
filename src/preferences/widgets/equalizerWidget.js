@@ -13,6 +13,7 @@ export const EqualizerWidget = GObject.registerClass({
             freqs = [],
             initialValues = [],
             range = 6,
+            bandRanges = null,
             step = 1,
             digits = 0,
             topBarTitle = '',
@@ -70,9 +71,10 @@ export const EqualizerWidget = GObject.registerClass({
                 max_width_chars: 5,
             });
 
+            const bandRange = bandRanges?.[i] ?? range;
             const adj = new Gtk.Adjustment({
-                lower: -range,
-                upper: range,
+                lower: -bandRange,
+                upper: bandRange,
                 step_increment: step,
                 page_increment: step,
                 value: this._values[i],

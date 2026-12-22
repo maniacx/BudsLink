@@ -11,7 +11,8 @@ export default {
     batteryCase: false,
 
     eq: {
-        range: 6,
+        range: 10,
+        bandRanges: [10, 8, 7, 6, 10],
         bands: 5,
         freq: [60, 250, 1000, 4000, 7600],
         custom: true,
