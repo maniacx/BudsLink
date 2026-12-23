@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: BudsLink\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-20 13:13-0600\n"
-"PO-Revision-Date: 2026-12-01 04:51+0000\n"
+"PO-Revision-Date: 2026-12-23 11:37+0000\n"
 "Last-Translator: Pavel Borecki <pavel.borecki@gmail.com>\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
@@ -809,7 +809,7 @@ msgstr ""
 
 #: src/preferences/devices/soundcore/configureWindow.js:516
 msgid "Piano"
-msgstr ""
+msgstr "Пианино"
 
 #: src/preferences/devices/soundcore/configureWindow.js:517
 #: src/preferences/devices/nothingBuds/configureWindow.js:257
@@ -820,7 +820,7 @@ msgstr "Поп"
 
 #: src/preferences/devices/soundcore/configureWindow.js:518
 msgid "R&B"
-msgstr ""
+msgstr "R&B"
 
 #: src/preferences/devices/soundcore/configureWindow.js:519
 #: src/preferences/devices/nothingBuds/configureWindow.js:255
@@ -832,11 +832,11 @@ msgstr "Рок"
 
 #: src/preferences/devices/soundcore/configureWindow.js:520
 msgid "Small Speaker(s)"
-msgstr ""
+msgstr "Маленькая(ие) Колонки"
 
 #: src/preferences/devices/soundcore/configureWindow.js:521
 msgid "Spoken Word"
-msgstr ""
+msgstr "Сказанное Слово"
 
 #: src/preferences/devices/soundcore/configureWindow.js:522
 #: src/preferences/devices/redmiBuds/configureWindow.js:261
@@ -1092,7 +1092,7 @@ msgstr "Стандартный"
 #: src/preferences/devices/redmiBuds/configureWindow.js:259
 msgctxt "Redmi equalizer preset"
 msgid "Vocals"
-msgstr ""
+msgstr "Вокал"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:262
 msgid "Volume Boost"
@@ -1221,15 +1221,15 @@ msgstr "Музыка"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:374
 msgid "Video"
-msgstr ""
+msgstr "Видео"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:375
 msgid "Game"
-msgstr ""
+msgstr "Игра"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:376
 msgid "Audiobooks"
-msgstr ""
+msgstr "Аудиокниги"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:382
 msgid "Spatial Audio Scene"
@@ -1251,7 +1251,7 @@ msgstr "Дополнительные настройки"
 #: src/preferences/devices/redmiBuds/configureWindow.js:414
 msgctxt "Redmi connection setting"
 msgid "Allow Connections to Multiple Devices"
-msgstr ""
+msgstr "Разрешить Подключение к Нескольким Устройствам"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:428
 #: src/preferences/devices/senhBuds/configureWindow.js:589
@@ -1497,9 +1497,8 @@ msgstr "Неизвестный жест"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:707
 #: src/preferences/devices/opoBuds/configureWindow.js:1215
-#, fuzzy
 msgid "Configure controls"
-msgstr "Конфигурировать управление"
+msgstr "Настройка управления"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:751
 msgid "Roller Controls"
@@ -1535,11 +1534,11 @@ msgstr "Essential Space"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:833
 msgid "Start / Stop Recording"
-msgstr ""
+msgstr "Начать / Остановить Запись"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:836
 msgid "Mute / Unmute Mic"
-msgstr ""
+msgstr "Выключить / Включить Микрофон"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:225
 msgid "Sound personalization"
@@ -2020,11 +2019,11 @@ msgstr ""
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1177
 msgid "Answer Call or End Call"
-msgstr ""
+msgstr "Ответить на Звонок или Завершить Звонок"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1178
 msgid "Decline Call"
-msgstr ""
+msgstr "Отклонить Вызов"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1189
 msgid "Long Touch and Hold"

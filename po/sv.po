@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: BudsLink\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-20 13:13-0600\n"
-"PO-Revision-Date: 2026-10-14 11:51+0000\n"
+"PO-Revision-Date: 2026-12-21 00:21+0000\n"
 "Last-Translator: Pavel Borecki <pavel.borecki@gmail.com>\n"
 "Language-Team: none\n"
 "Language: sv\n"
@@ -415,7 +415,7 @@ msgstr "Geststyrning"
 
 #: src/preferences/devices/soundcore/configureWindow.js:96
 msgid "Device"
-msgstr ""
+msgstr "Enhet"
 
 #: src/preferences/devices/soundcore/configureWindow.js:158
 #: src/preferences/devices/galaxyBuds/configureWindow.js:466
@@ -442,11 +442,11 @@ msgstr "Manuell"
 #: src/preferences/devices/soundcore/configureWindow.js:167
 #: src/preferences/devices/soundcore/configureWindow.js:172
 msgid "Transportation"
-msgstr ""
+msgstr "Transport"
 
 #: src/preferences/devices/soundcore/configureWindow.js:169
 msgid "Environment Detection"
-msgstr ""
+msgstr "Omgivningsdetektering"
 
 #: src/preferences/devices/soundcore/configureWindow.js:171
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:121
@@ -459,63 +459,63 @@ msgstr "Nivå för brusreducering"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Plane"
-msgstr ""
+msgstr "Flyg"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Train"
-msgstr ""
+msgstr "Tåg"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Bus"
-msgstr ""
+msgstr "Buss"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Car"
-msgstr ""
+msgstr "Bil"
 
 #: src/preferences/devices/soundcore/configureWindow.js:177
 msgid "Transparency Type"
-msgstr ""
+msgstr "Typ av transparens"
 
 #: src/preferences/devices/soundcore/configureWindow.js:178
 msgid "Fully Transparent"
-msgstr ""
+msgstr "Helt transparent"
 
 #: src/preferences/devices/soundcore/configureWindow.js:178
 msgid "Vocal Mode"
-msgstr ""
+msgstr "Sångläge"
 
 #: src/preferences/devices/soundcore/configureWindow.js:181
 #: src/lib/devices/opoBuds/opoBudsDevice.js:631
 #: src/lib/devices/opoBuds/opoBudsDevice.js:641
 msgid "Wind Noise Reduction"
-msgstr ""
+msgstr "Minskning av vindbrus"
 
 #: src/preferences/devices/soundcore/configureWindow.js:184
 #: src/preferences/devices/opoBuds/configureWindow.js:712
 #: src/lib/devices/soundcore/soundcoreDevice.js:279
 msgid "Audio Effects"
-msgstr ""
+msgstr "Ljudeffekter"
 
 #: src/preferences/devices/soundcore/configureWindow.js:190
 msgid "Sound Leak Compensation"
-msgstr ""
+msgstr "Kompensation för ljudläckage"
 
 #: src/preferences/devices/soundcore/configureWindow.js:194
 msgid "Limit High Volume"
-msgstr ""
+msgstr "Begränsa hög volym"
 
 #: src/preferences/devices/soundcore/configureWindow.js:196
 msgid "Volume Limit"
-msgstr ""
+msgstr "Volymgräns"
 
 #: src/preferences/devices/soundcore/configureWindow.js:199
 msgid "Decibel Reading Refresh Rate"
-msgstr ""
+msgstr "Uppdateringsintervall för decibelvärde"
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 msgid "Real time"
-msgstr ""
+msgstr "Realtid"
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 #: src/preferences/devices/galaxyBuds/configureWindow.js:249
@@ -524,22 +524,24 @@ msgstr "10 sekunder"
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 msgid "1 minute"
-msgstr ""
+msgstr "1 minut"
 
 #: src/preferences/devices/soundcore/configureWindow.js:246
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:178
 msgid "LDAC"
-msgstr ""
+msgstr "LDAC"
 
 #: src/preferences/devices/soundcore/configureWindow.js:247
 msgid ""
 "High resolution codec. Turns off connections to multiple devices and the "
 "earbuds reconnect when this changes"
 msgstr ""
+"Kodek med hög upplösning. Anslutningar till flera enheter stängs av och "
+"öronsnäckorna återansluts när detta ändras"
 
 #: src/preferences/devices/soundcore/configureWindow.js:249
 msgid "Auto Play/Pause"
-msgstr ""
+msgstr "Automatisk uppspelning/paus"
 
 #: src/preferences/devices/soundcore/configureWindow.js:250
 #: src/preferences/devices/sony/configureWindow.js:446
@@ -548,19 +550,19 @@ msgstr "Pausa när de tas av"
 
 #: src/preferences/devices/soundcore/configureWindow.js:251
 msgid "Wearing Tone"
-msgstr ""
+msgstr "Ton vid användning"
 
 #: src/preferences/devices/soundcore/configureWindow.js:253
 msgid "Touch Tone"
-msgstr ""
+msgstr "Pekton"
 
 #: src/preferences/devices/soundcore/configureWindow.js:255
 msgid "Touch Lock"
-msgstr ""
+msgstr "Peklås"
 
 #: src/preferences/devices/soundcore/configureWindow.js:257
 msgid "Low Battery Prompt"
-msgstr ""
+msgstr "Påminnelse om låg batterinivå"
 
 #: src/preferences/devices/soundcore/configureWindow.js:259
 #: src/preferences/devices/senhBuds/configureWindow.js:613
@@ -577,7 +579,7 @@ msgstr "Aldrig"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 msgid "After 10 minutes"
-msgstr ""
+msgstr "Efter 10 minuter"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 #: src/preferences/devices/boseBuds/configureWindow.js:569
@@ -642,7 +644,7 @@ msgstr "Ändra ljudsignaturen"
 
 #: src/preferences/devices/soundcore/configureWindow.js:377
 msgid "HearID Sound"
-msgstr ""
+msgstr "HearID-ljud"
 
 #: src/preferences/devices/soundcore/configureWindow.js:377
 #: src/preferences/devices/soundcore/configureWindow.js:382
@@ -661,26 +663,26 @@ msgstr "Anpassad equalizer"
 
 #: src/preferences/devices/soundcore/configureWindow.js:402
 msgid "Saved Equalizers"
-msgstr ""
+msgstr "Sparade equalizerinställningar"
 
 #: src/preferences/devices/soundcore/configureWindow.js:403
 #: src/preferences/devices/soundcore/configureWindow.js:545
 msgid "Not saved"
-msgstr ""
+msgstr "Inte sparad"
 
 #: src/preferences/devices/soundcore/configureWindow.js:419
 #: src/preferences/devices/soundcore/configureWindow.js:560
 msgid "Save Equalizer"
-msgstr ""
+msgstr "Spara equalizerinställningar"
 
 #: src/preferences/devices/soundcore/configureWindow.js:422
 #: src/preferences/devices/soundcore/configureWindow.js:565
 msgid "Save"
-msgstr ""
+msgstr "Spara"
 
 #: src/preferences/devices/soundcore/configureWindow.js:431
 msgid "Delete Saved Equalizer"
-msgstr ""
+msgstr "Ta bort sparad equalizerinställning"
 
 #: src/preferences/devices/soundcore/configureWindow.js:434
 #: src/preferences/devices/opoBuds/configureWindow.js:675
@@ -705,28 +707,28 @@ msgstr "Equalizerförinställning"
 #: src/preferences/devices/soundcore/configureWindow.js:461
 #: src/lib/devices/soundcore/soundcoreDevice.js:280
 msgid "HearID"
-msgstr ""
+msgstr "HearID"
 
 #: src/preferences/devices/soundcore/configureWindow.js:462
 msgid "Initial Curve"
-msgstr ""
+msgstr "Ursprunglig kurva"
 
 #: src/preferences/devices/soundcore/configureWindow.js:462
 msgid "Custom HearID"
-msgstr ""
+msgstr "Anpassad HearID"
 
 #: src/preferences/devices/soundcore/configureWindow.js:462
 #: src/preferences/devices/soundcore/configureWindow.js:485
 msgid "Favorite Music Genre"
-msgstr ""
+msgstr "Favoritgenre"
 
 #: src/preferences/devices/soundcore/configureWindow.js:502
 msgid "Anker Signature"
-msgstr ""
+msgstr "Anker Signature"
 
 #: src/preferences/devices/soundcore/configureWindow.js:503
 msgid "Acoustic"
-msgstr ""
+msgstr "Akustisk"
 
 #: src/preferences/devices/soundcore/configureWindow.js:504
 #: src/preferences/devices/redmiBuds/configureWindow.js:260
@@ -763,7 +765,7 @@ msgstr "Dans"
 
 #: src/preferences/devices/soundcore/configureWindow.js:509
 msgid "Deep"
-msgstr ""
+msgstr "Djup"
 
 #: src/preferences/devices/soundcore/configureWindow.js:510
 #: src/preferences/devices/nothingBuds/configureWindow.js:256
@@ -791,15 +793,15 @@ msgstr "Jazz"
 
 #: src/preferences/devices/soundcore/configureWindow.js:514
 msgid "Latin"
-msgstr ""
+msgstr "Latinamerikansk"
 
 #: src/preferences/devices/soundcore/configureWindow.js:515
 msgid "Lounge"
-msgstr ""
+msgstr "Lounge"
 
 #: src/preferences/devices/soundcore/configureWindow.js:516
 msgid "Piano"
-msgstr ""
+msgstr "Piano"
 
 #: src/preferences/devices/soundcore/configureWindow.js:517
 #: src/preferences/devices/nothingBuds/configureWindow.js:257
@@ -810,7 +812,7 @@ msgstr "Pop"
 
 #: src/preferences/devices/soundcore/configureWindow.js:518
 msgid "R&B"
-msgstr ""
+msgstr "R&B"
 
 #: src/preferences/devices/soundcore/configureWindow.js:519
 #: src/preferences/devices/nothingBuds/configureWindow.js:255
@@ -822,11 +824,11 @@ msgstr "Rock"
 
 #: src/preferences/devices/soundcore/configureWindow.js:520
 msgid "Small Speaker(s)"
-msgstr ""
+msgstr "Små högtalare"
 
 #: src/preferences/devices/soundcore/configureWindow.js:521
 msgid "Spoken Word"
-msgstr ""
+msgstr "Tal"
 
 #: src/preferences/devices/soundcore/configureWindow.js:522
 #: src/preferences/devices/redmiBuds/configureWindow.js:261
@@ -844,12 +846,12 @@ msgstr "Diskantreducering"
 
 #: src/preferences/devices/soundcore/configureWindow.js:554
 msgid "Name"
-msgstr ""
+msgstr "Namn"
 
 #: src/preferences/devices/soundcore/configureWindow.js:561
 #: src/preferences/devices/opoBuds/configureWindow.js:588
 msgid "Enter a name for the new custom equalizer profile"
-msgstr ""
+msgstr "Ange ett namn på den nya egna equalizerprofilen"
 
 #: src/preferences/devices/soundcore/configureWindow.js:564
 #: src/preferences/devices/opoBuds/configureWindow.js:594
@@ -1021,32 +1023,32 @@ msgstr "Tryck och håll ned"
 #: src/preferences/devices/opoBuds/configureWindow.js:1361
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:225
 msgid "Left Earbud"
-msgstr ""
+msgstr "Vänster öronsnäcka"
 
 #: src/preferences/devices/soundcore/configureWindow.js:624
 #: src/preferences/devices/nothingBuds/configureWindow.js:748
 #: src/preferences/devices/opoBuds/configureWindow.js:1363
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:225
 msgid "Right Earbud"
-msgstr ""
+msgstr "Höger öronsnäcka"
 
 #: src/preferences/devices/soundcore/configureWindow.js:625
 #: src/preferences/devices/opoBuds/configureWindow.js:1369
 msgid "Button Controls"
-msgstr ""
+msgstr "Knappkontroller"
 
 #: src/preferences/devices/soundcore/configureWindow.js:636
 #: src/preferences/devices/opoBuds/configureWindow.js:1279
 msgid "Noise Control Button Cycling"
-msgstr ""
+msgstr "Växling med brusregleringsknappen"
 
 #: src/preferences/devices/soundcore/configureWindow.js:659
 msgid "Cycle through modes"
-msgstr ""
+msgstr "Växla mellan lägen"
 
 #: src/preferences/devices/soundcore/configureWindow.js:660
 msgid "Select at least two modes to cycle through"
-msgstr ""
+msgstr "Välj minst två lägen att växla mellan"
 
 #: src/preferences/devices/soundcore/configureWindow.js:681
 #: src/preferences/devices/nothingBuds/configureWindow.js:494
@@ -1082,7 +1084,7 @@ msgstr "Standard"
 #: src/preferences/devices/redmiBuds/configureWindow.js:259
 msgctxt "Redmi equalizer preset"
 msgid "Vocals"
-msgstr ""
+msgstr "Sång"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:262
 msgid "Volume Boost"
@@ -1198,11 +1200,11 @@ msgstr "Ge djup för en mer omslutande upplevelse"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:351
 msgid "Track Head Movement"
-msgstr ""
+msgstr "Spåra huvudrörelser"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:352
 msgid "Audio moves with your head"
-msgstr ""
+msgstr "Ljudet följer huvudets rörelser"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:373
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:616
@@ -1211,19 +1213,19 @@ msgstr "Musik"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:374
 msgid "Video"
-msgstr ""
+msgstr "Video"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:375
 msgid "Game"
-msgstr ""
+msgstr "Spel"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:376
 msgid "Audiobooks"
-msgstr ""
+msgstr "Ljudböcker"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:382
 msgid "Spatial Audio Scene"
-msgstr ""
+msgstr "Rumsligt ljudlandskap"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:383
 msgid "Select the sound environment"
@@ -1241,7 +1243,7 @@ msgstr "Ytterligare inställningar"
 #: src/preferences/devices/redmiBuds/configureWindow.js:414
 msgctxt "Redmi connection setting"
 msgid "Allow Connections to Multiple Devices"
-msgstr ""
+msgstr "Tillåt anslutningar till flera enheter"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:428
 #: src/preferences/devices/senhBuds/configureWindow.js:589
@@ -1268,7 +1270,7 @@ msgstr "Anpassa ljudet automatiskt efter örats form"
 #: src/preferences/devices/redmiBuds/configureWindow.js:489
 msgctxt "Redmi listening mode"
 msgid "Ambient"
-msgstr ""
+msgstr "Omgivningsljud"
 
 #: src/preferences/devices/redmiBuds/configureWindow.js:495
 #: src/preferences/devices/nothingBuds/configureWindow.js:559
@@ -1441,7 +1443,7 @@ msgstr "Omgivningsljud"
 #: src/preferences/devices/nothingBuds/configureWindow.js:581
 #: src/preferences/devices/opoBuds/configureWindow.js:1161
 msgid "Customize actions for buttons and touch gestures"
-msgstr ""
+msgstr "Anpassa åtgärder för knappar och pekgester"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:589
 #: src/preferences/devices/opoBuds/configureWindow.js:1187
@@ -1451,7 +1453,7 @@ msgstr "Dubbeltryck och håll ned"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:590
 msgid "Tap Both Buds"
-msgstr ""
+msgstr "Tryck på båda öronsnäckorna"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:596
 #: src/preferences/devices/nothingBuds/configureWindow.js:613
@@ -1462,7 +1464,7 @@ msgstr "Dubbel knapptryckning och håll ned"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:597
 msgid "Press Both Buds"
-msgstr ""
+msgstr "Håll ned båda öronsnäckorna"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:603
 #: src/preferences/devices/boseBuds/configureWindow.js:709
@@ -1471,7 +1473,7 @@ msgstr "Nyp två gånger och håll ned"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:604
 msgid "Pinch Both Buds"
-msgstr ""
+msgstr "Nyp om båda öronsnäckorna"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:607
 msgid "Slide to Adjust"
@@ -1488,19 +1490,19 @@ msgstr "Okänd gest"
 #: src/preferences/devices/nothingBuds/configureWindow.js:707
 #: src/preferences/devices/opoBuds/configureWindow.js:1215
 msgid "Configure controls"
-msgstr ""
+msgstr "Konfigurera kontroller"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:751
 msgid "Roller Controls"
-msgstr ""
+msgstr "Rullkontroller"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:754
 msgid "Charging Case"
-msgstr ""
+msgstr "Laddningsfodral"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:757
 msgid "Slider Controls"
-msgstr ""
+msgstr "Skjutreglage"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:800
 msgid "Channel Hop"
@@ -1524,11 +1526,11 @@ msgstr "Essential Space"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:833
 msgid "Start / Stop Recording"
-msgstr ""
+msgstr "Starta/stoppa inspelning"
 
 #: src/preferences/devices/nothingBuds/configureWindow.js:836
 msgid "Mute / Unmute Mic"
-msgstr ""
+msgstr "Stäng av/aktivera mikrofonen"
 
 #: src/preferences/devices/senhBuds/configureWindow.js:225
 msgid "Sound personalization"
@@ -1877,42 +1879,42 @@ msgstr "Tonalitet för omgivningsljud"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:353
 msgid "Deep Bass"
-msgstr ""
+msgstr "Djup bas"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:354
 #: src/preferences/devices/opoBuds/configureWindow.js:356
 msgid "Vocal"
-msgstr ""
+msgstr "Sång"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:355
 msgid "Clear Bass"
-msgstr ""
+msgstr "Klar bas"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:501
 #: src/preferences/devices/opoBuds/configureWindow.js:509
 #: src/preferences/devices/opoBuds/configureWindow.js:587
 msgid "Add Custom Preset"
-msgstr ""
+msgstr "Lägg till egen förinställning"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:502
 msgid "Create a new custom equalizer profile"
-msgstr ""
+msgstr "Skapa en ny egen equalizerprofil"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:535
 msgid "Currently active"
-msgstr ""
+msgstr "Aktiv just nu"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:543
 msgid "Adjust Equalizer"
-msgstr ""
+msgstr "Justera equalizern"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:553
 msgid "Rename Preset"
-msgstr ""
+msgstr "Byt namn på förinställning"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:562
 msgid "Delete Preset"
-msgstr ""
+msgstr "Ta bort förinställning"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:595
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:607
@@ -1921,12 +1923,12 @@ msgstr "Lägg till"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:635
 msgid "Rename Custom Preset"
-msgstr ""
+msgstr "Byt namn på egen förinställning"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:636
 #, javascript-format
 msgid "Enter a new name for \"%s\""
-msgstr ""
+msgstr "Ange ett nytt namn för \"%s\""
 
 #: src/preferences/devices/opoBuds/configureWindow.js:643
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:283
@@ -1935,24 +1937,24 @@ msgstr "Byt namn"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:669
 msgid "Delete Custom Preset?"
-msgstr ""
+msgstr "Ta bort egen förinställning?"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:670
 #, javascript-format
 msgid "\"%s\" will be removed from the device"
-msgstr ""
+msgstr "\"%s\" tas bort från enheten"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:718
 msgid "Dynamic Audio"
-msgstr ""
+msgstr "Dynamiskt ljud"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:719
 msgid "Real-time dynamic bass and 3-band equalization"
-msgstr ""
+msgstr "Dynamisk bas och trebandsutjämning i realtid"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:742
 msgid "-5"
-msgstr ""
+msgstr "-5"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:744
 #: src/preferences/devices/sony/configureWindow.js:418
@@ -1961,40 +1963,40 @@ msgstr "0"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:746
 msgid "5"
-msgstr ""
+msgstr "5"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:752
 msgid "Low Frequency"
-msgstr ""
+msgstr "Låg frekvens"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:760
 msgid "Mid Frequency"
-msgstr ""
+msgstr "Mellanfrekvens"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:768
 msgid "High Frequency"
-msgstr ""
+msgstr "Hög frekvens"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:888
 msgid "Volume Enhancer"
-msgstr ""
+msgstr "Volymförstärkning"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:889
 msgid "Boost overall sound output for louder playback"
-msgstr ""
+msgstr "Höj den totala ljudnivån för starkare uppspelning"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1054
 msgid "Find My Phone"
-msgstr ""
+msgstr "Hitta min telefon"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1055
 msgid "Allow triggering phone ringing from neckband controls"
-msgstr ""
+msgstr "Tillåt att telefonen ringer via kontrollerna på nackbandet"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1160
 #: src/preferences/devices/opoBuds/configureWindow.js:1375
 msgid "Gesture and Button Controls"
-msgstr ""
+msgstr "Gest- och knappkontroller"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1174
 #: src/preferences/devices/boseBuds/configureWindow.js:797
@@ -2003,51 +2005,51 @@ msgstr "Byt enhet"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1176
 msgid "Switch Track"
-msgstr ""
+msgstr "Byt spår"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1177
 msgid "Answer Call or End Call"
-msgstr ""
+msgstr "Svara på eller avsluta samtal"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1178
 msgid "Decline Call"
-msgstr ""
+msgstr "Avvisa samtal"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1189
 msgid "Long Touch and Hold"
-msgstr ""
+msgstr "Långt pektryck"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1199
 msgid "Long Press and Hold"
-msgstr ""
+msgstr "Långt nedtryck"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1328
 msgid "Select modes to cycle through"
-msgstr ""
+msgstr "Välj lägen att växla mellan"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1365
 msgid "Left Earbud Call Controls"
-msgstr ""
+msgstr "Samtalskontroller för vänster öronsnäcka"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1367
 msgid "Right Earbud Call Controls"
-msgstr ""
+msgstr "Samtalskontroller för höger öronsnäcka"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1371
 msgid "Multi-Function Button"
-msgstr ""
+msgstr "Multifunktionsknapp"
 
 #: src/preferences/devices/opoBuds/configureWindow.js:1373
 msgid "Noise Control Button"
-msgstr ""
+msgstr "Knapp för brusreglering"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:83
 msgid "Blues"
-msgstr ""
+msgstr "Blues"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:85
 msgid "Natural"
-msgstr ""
+msgstr "Naturlig"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:87
 #: src/lib/devices/opoBuds/opoBudsDevice.js:566
@@ -2056,55 +2058,55 @@ msgstr "Röst"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:119
 msgid "60"
-msgstr ""
+msgstr "60"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:120
 msgid "120"
-msgstr ""
+msgstr "120"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:125
 msgid "10k"
-msgstr ""
+msgstr "10k"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:174
 msgid "Dynamic EQ"
-msgstr ""
+msgstr "Dynamisk equalizer"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:175
 msgid "Adjusts the tonal balance at low volume"
-msgstr ""
+msgstr "Justerar tonbalansen vid låg volym"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:176
 msgid "Mono Audio"
-msgstr ""
+msgstr "Monoljud"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:177
 msgid "Play the same audio in both earbuds"
-msgstr ""
+msgstr "Spela upp samma ljud i båda öronsnäckorna"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:179
 msgid "High resolution codec. The earbuds reconnect when this changes"
-msgstr ""
+msgstr "Kodek med hög upplösning. Öronsnäckorna återansluts när detta ändras"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:180
 msgid "Gaming Mode"
-msgstr ""
+msgstr "Spelläge"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:186
 msgid "Wear Detection"
-msgstr ""
+msgstr "Användningsdetektering"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:188
 msgid "Sleep Mode"
-msgstr ""
+msgstr "Sovläge"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:189
 msgid "Disable touch controls and prompts while sleeping"
-msgstr ""
+msgstr "Inaktivera pekkontroller och uppmaningar under sömn"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:191
 msgid "Audible Feedback"
-msgstr ""
+msgstr "Ljudåterkoppling"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:192
 #: src/preferences/devices/boseBuds/configureWindow.js:647
@@ -2113,59 +2115,59 @@ msgstr "Välj språk för röstmeddelanden"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "Tones"
-msgstr ""
+msgstr "Toner"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "English"
-msgstr ""
+msgstr "Engelska"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "German"
-msgstr ""
+msgstr "Tyska"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "French"
-msgstr ""
+msgstr "Franska"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:194
 msgid "Spanish"
-msgstr ""
+msgstr "Spanska"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Italian"
-msgstr ""
+msgstr "Italienska"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Mandarin"
-msgstr ""
+msgstr "Mandarin"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Cantonese"
-msgstr ""
+msgstr "Kantonesiska"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Korean"
-msgstr ""
+msgstr "Koreanska"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:195
 msgid "Southwark"
-msgstr ""
+msgstr "Southwark"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:204
 msgid "Auto Power Off"
-msgstr ""
+msgstr "Automatisk avstängning"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:206
 msgid "30 minutes"
-msgstr ""
+msgstr "30 minuter"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:206
 msgid "60 minutes"
-msgstr ""
+msgstr "60 minuter"
 
 #: src/preferences/devices/cambridgeBuds/configureWindow.js:231
 msgid "Touch controls"
-msgstr ""
+msgstr "Pekkontroller"
 
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:56
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:380
@@ -2643,11 +2645,11 @@ msgstr "(Den här enheten)"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:250
 msgid "Disconnect Device?"
-msgstr ""
+msgstr "Koppla från enheten?"
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:251
 msgid "The device will be disconnected."
-msgstr ""
+msgstr "Enheten kopplas från."
 
 #: src/preferences/widgets/deviceMgmtRowWidget.js:255
 #: src/preferences/widgets/deviceMgmtRowWidget.js:322
@@ -2806,93 +2808,102 @@ msgstr ""
 #: src/preferences/widgets/earTipFitTestRow.js:19
 #: src/preferences/widgets/earTipFitTestRow.js:313
 msgid "Earbud Fit Test"
-msgstr ""
+msgstr "Passformstest för öronsnäckor"
 
 #: src/preferences/widgets/earTipFitTestRow.js:93
 msgid "Good Fit"
-msgstr ""
+msgstr "Bra passform"
 
 #: src/preferences/widgets/earTipFitTestRow.js:140
 msgid "Test in progress…"
-msgstr ""
+msgstr "Test pågår …"
 
 #: src/preferences/widgets/earTipFitTestRow.js:157
 #: src/preferences/widgets/earTipFitTestRow.js:211
 msgid "Run test"
-msgstr ""
+msgstr "Starta test"
 
 #: src/preferences/widgets/earTipFitTestRow.js:181
 msgid "Please Wait…"
-msgstr ""
+msgstr "Vänta …"
 
 #: src/preferences/widgets/earTipFitTestRow.js:183
 msgid "Keep your earbuds in your ears and wait for the fit test to complete."
-msgstr ""
+msgstr "Låt öronsnäckorna sitta kvar i öronen tills passformstestet är klart."
 
 #: src/preferences/widgets/earTipFitTestRow.js:234
 msgid "Good Seal"
-msgstr ""
+msgstr "Bra tätning"
 
 #: src/preferences/widgets/earTipFitTestRow.js:240
 #: src/preferences/widgets/earTipFitTestRow.js:270
 msgid "Poor Seal"
-msgstr ""
+msgstr "Dålig tätning"
 
 #: src/preferences/widgets/earTipFitTestRow.js:246
 msgid "Test Failed"
-msgstr ""
+msgstr "Testet misslyckades"
 
 #: src/preferences/widgets/earTipFitTestRow.js:261
 msgid "Ear Tip Fit Test"
-msgstr ""
+msgstr "Passformstest för örontoppar"
 
 #: src/preferences/widgets/earTipFitTestRow.js:263
 msgid ""
 "Place earbuds in both ears so they are comfortable and secure, then Run Test"
 msgstr ""
+"Sätt öronsnäckorna bekvämt och stadigt i båda öronen och starta sedan testet"
 
 #: src/preferences/widgets/earTipFitTestRow.js:266
 #: src/preferences/widgets/earTipFitTestRow.js:275
 #: src/preferences/widgets/earTipFitTestRow.js:280
 #: src/preferences/widgets/earTipFitTestRow.js:285
 msgid "Ear Tip Fit Test Results"
-msgstr ""
+msgstr "Resultat av passformstest för örontoppar"
 
 #: src/preferences/widgets/earTipFitTestRow.js:267
 msgid "Your earbuds have a good seal."
-msgstr ""
+msgstr "Dina öronsnäckor tätar bra."
 
 #: src/preferences/widgets/earTipFitTestRow.js:272
 msgid ""
 "Adjust the position of the left earbud or change the ear tip size, then Run "
 "Test again."
 msgstr ""
+"Justera vänster öronsnäcka eller byt storlek på örontoppen och starta testet "
+"igen."
 
 #: src/preferences/widgets/earTipFitTestRow.js:277
 msgid ""
 "Adjust the position of the right earbud or change the ear tip size, then Run "
 "Test again."
 msgstr ""
+"Justera höger öronsnäcka eller byt storlek på örontoppen och starta testet "
+"igen."
 
 #: src/preferences/widgets/earTipFitTestRow.js:282
 msgid ""
 "Adjust the position of both earbuds or change the ear tip size, then Run "
 "Test again."
 msgstr ""
+"Justera båda öronsnäckorna eller byt storlek på örontopparna och starta "
+"testet igen."
 
 #: src/preferences/widgets/earTipFitTestRow.js:287
 msgid ""
 "The fit test could not be completed. Make sure your earbuds are worn "
 "correctly, then Run Test again."
 msgstr ""
+"Passformstestet kunde inte slutföras. Kontrollera att öronsnäckorna sitter "
+"rätt och starta testet igen."
 
 #: src/preferences/widgets/earTipFitTestRow.js:315
 msgid "Check acoustic seal for optimal sound quality and noise cancellation"
-msgstr ""
+msgstr "Kontrollera tätningen för bästa ljudkvalitet och brusreducering"
 
 #: src/preferences/widgets/earTipFitTestRow.js:322
 msgid "Test"
-msgstr ""
+msgstr "Testa"
 
 #: src/preferences/widgets/iconSelectorWidget.js:28
 msgid "Icon"
@@ -2904,7 +2915,7 @@ msgstr "Välj ikon"
 
 #: src/preferences/widgets/iconSelectorWidget.js:30
 msgid "Choose the icon used to represent this device"
-msgstr ""
+msgstr "Välj ikon för enheten"
 
 #: src/preferences/widgets/iconSelectorWidget.js:52
 #: src/preferences/widgets/iconSelectorWidget.js:70
@@ -3009,17 +3020,17 @@ msgstr "Brusnivå"
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:699
 msgctxt "Redmi transparency mode"
 msgid "Regular"
-msgstr ""
+msgstr "Normal"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:700
 msgctxt "Redmi transparency mode"
 msgid "Voice"
-msgstr ""
+msgstr "Röst"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:701
 msgctxt "Redmi transparency mode"
 msgid "Ambient"
-msgstr ""
+msgstr "Omgivningsljud"
 
 #: src/lib/devices/redmiBuds/redmiBudsDevice.js:721
 msgid "Transparency Strength"
@@ -3051,7 +3062,7 @@ msgstr "Normal"
 
 #: src/lib/devices/opoBuds/opoBudsDevice.js:596
 msgid "Transparency Level"
-msgstr ""
+msgstr "Transparensnivå"
 
 #: src/lib/devices/boseBuds/boseBudsDevice.js:684
 msgid "Wind"
@@ -3174,12 +3185,3 @@ msgstr "Konfigurera"
 #: src/lib/widgets/deviceRow.js:110
 msgid "Battery Level"
 msgstr "Batterinivå"
-
-#~ msgid "Roller Gesture Control"
-#~ msgstr "Geststyrning med rulle"
-
-#~ msgid "Case Gesture Control"
-#~ msgstr "Geststyrning för fodral"
-
-#~ msgid "Slider Gesture Control"
-#~ msgstr "Geststyrning med reglage"
