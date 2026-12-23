@@ -39,6 +39,9 @@ import {
     CambridgeBudsDevice, isCambridgeBuds, DeviceTypeCambridgeBuds
 } from './devices/cambridgeBuds/cambridgeBudsDevice.js';
 import {
+    JabraBudsDevice, isJabraBuds, DeviceTypeJabraBuds
+} from './devices/jabraBuds/jabraBudsDevice.js';
+import {
     MontblancBudsDevice, isMontblancBuds, DeviceTypeMontblancBuds
 } from './devices/montblancBuds/montblancBudsDevice.js';
 import {
@@ -175,6 +178,11 @@ export const EnhancedDeviceSupportManager = GObject.registerClass({
                     type: DeviceTypeCambridgeBuds,
                 },
                 {
+                    enabled: this._toggle.jabraBudsEnabled,
+                    check: isJabraBuds,
+                    type: DeviceTypeJabraBuds,
+                },
+                {
                     enabled: this._toggle.soundcoreEnabled,
                     check: isSoundcore,
                     type: DeviceTypeSoundcore,
@@ -276,6 +284,11 @@ export const EnhancedDeviceSupportManager = GObject.registerClass({
                 } else if (deviceProps.type === DeviceTypeCambridgeBuds) {
                     deviceProps.enhancedDevice =
                         new CambridgeBudsDevice(this._settings, path, deviceProps.alias,
+                            this._extPath, this._profileManager,
+                            this.updateDeviceMapCb.bind(this));
+                } else if (deviceProps.type === DeviceTypeJabraBuds) {
+                    deviceProps.enhancedDevice =
+                        new JabraBudsDevice(this._settings, path, deviceProps.alias,
                             this._extPath, this._profileManager,
                             this.updateDeviceMapCb.bind(this));
                 } else if (deviceProps.type === DeviceTypeMontblancBuds) {

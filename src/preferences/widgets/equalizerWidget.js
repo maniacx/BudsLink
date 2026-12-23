@@ -13,6 +13,7 @@ export const EqualizerWidget = GObject.registerClass({
             freqs = [],
             initialValues = [],
             range = 6,
+            bandRanges = null,
             step = 1,
             digits = 0,
             topBarTitle = '',
@@ -43,9 +44,9 @@ export const EqualizerWidget = GObject.registerClass({
             margin_end: 12,
         });
 
-        this._values = freqs.map((_, i) => Math.round(initialValues[i] ?? 0));
         this._range = range;
         this._step = step;
+        this._values = freqs.map((_, i) => this._roundToStep(initialValues[i] ?? 0));
         this._digits = digits;
         this._sliders = [];
         this._valueLabels = [];
@@ -70,9 +71,10 @@ export const EqualizerWidget = GObject.registerClass({
                 max_width_chars: 5,
             });
 
+            const bandRange = bandRanges?.[i] ?? range;
             const adj = new Gtk.Adjustment({
-                lower: -range,
-                upper: range,
+                lower: -bandRange,
+                upper: bandRange,
                 step_increment: step,
                 page_increment: step,
                 value: this._values[i],
@@ -170,6 +172,11 @@ export const EqualizerWidget = GObject.registerClass({
 
     _formatValue(value) {
         return `${value.toFixed(this._digits)}`;
+    }
+
+    // True from the first slider change until one update interval after the last 'eq-changed'
+    get isEditing() {
+        return Boolean(this._eqTimeoutId);
     }
 
     get values() {
