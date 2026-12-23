@@ -6,39 +6,23 @@ import {gettext as _} from 'gettext';
 import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 import {DropDownRowWidget} from './../../widgets/dropDownRowWidget.js';
 import {EqualizerWidget} from './../../widgets/equalizerWidget.js';
-import {
-    JabraBudsModelList, ButtonAction
-} from '../../../lib/devices/jabraBuds/jabraBudsConfig.js';
-
-const SettingsKey = 'jabra-buds-list';
+import {ButtonAction} from '../../../lib/devices/jabraBuds/jabraBudsConfig.js';
 
 export const ConfigureWindow = GObject.registerClass({
     GTypeName: 'BudsLink_JabraBudsConfigureWindow',
 }, class ConfigureWindow extends Adw.Window {
-    constructor(settings, mac, devicePath, parentWindow, modal = false) {
+    constructor(devInfo, modelData) {
         super({
             default_width: 650,
             default_height: 700,
             width_request: 320,
             height_request: 100,
-            modal,
-            transient_for: parentWindow ?? null,
         });
 
-        this._settings = settings;
-        this._devicePath = devicePath;
+        this._devInfo = devInfo;
+        this._modelData = modelData;
 
-        this._settingsItems = this._readSettingsItems();
-        if (!this._settingsItems)
-            return;
-
-        this._modelData = JabraBudsModelList.find(m =>
-            m.name === this._settingsItems.modelId) ?? null;
-
-        if (!this._modelData)
-            return;
-
-        this.title = this._settingsItems.alias;
+        this.title = this._devInfo.getValue('alias');
 
         const toolViewBar = new Adw.ToolbarView();
         const headerBar = new Adw.HeaderBar();
@@ -50,15 +34,15 @@ export const ConfigureWindow = GObject.registerClass({
 
         const iconSelector = new IconSelectorWidget({
             hasMultiple: this._modelData.batteryMultiple,
-            initialIcon: this._settingsItems['icon'] || 'earbuds',
+            initialIcon: this._devInfo.getValue('icon'),
             hasCase: false,
             initialCaseIcon: '',
-            mac,
-            fw: this._settingsItems['fw-version'] || '',
+            mac: this._devInfo.mac,
+            fw: this._devInfo.getValue('fw-version'),
         });
 
         iconSelector.connect('notify::selected-icon', () => {
-            this._updateGsettings('icon', iconSelector.selected_icon);
+            this._devInfo.updateDevice('icon', iconSelector.selected_icon);
         });
 
         page.add(iconSelector);
@@ -66,7 +50,7 @@ export const ConfigureWindow = GObject.registerClass({
         const soundGroup = new Adw.PreferencesGroup({title: _('Sound Settings')});
         page.add(soundGroup);
 
-        if ('eq-preset' in this._settingsItems) {
+        if (this._modelData.eq) {
             this._eqPresetLabels = {
                 neutral: _('Neutral'),
                 speech: _('Speech'),
@@ -97,7 +81,7 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Change the sound signature'),
                 options,
                 values,
-                initialValue: this._settingsItems['eq-preset'],
+                initialValue: this._devInfo.getValue('eq-preset'),
                 ...customEqButton,
             });
 
@@ -118,7 +102,7 @@ export const ConfigureWindow = GObject.registerClass({
 
                 const range = this._modelData.eq.range;
 
-                const initialValues = this._settingsItems['eq-custom'];
+                const initialValues = this._devInfo.getValue('eq-custom');
 
                 this._eq = new EqualizerWidget({
                     freqs,
@@ -133,7 +117,8 @@ export const ConfigureWindow = GObject.registerClass({
 
                 this._eq.connect('eq-changed', (_w, arr) => {
                     this._eqDropdown.selected_item = 'custom';
-                    this._updateGsettings('eq-custom', arr);
+                    this._devInfo.updateDevice('eq-preset', 'custom');
+                    this._devInfo.updateDevice('eq-custom', arr);
                 });
 
                 this._eqDropdown.connect('button-clicked', () => {
@@ -142,40 +127,26 @@ export const ConfigureWindow = GObject.registerClass({
             }
 
             this._eqDropdown.connect('notify::selected-item', () => {
-                const preset = this._eqDropdown.selected_item;
-                if (preset === undefined || preset === this._settingsItems['eq-preset'])
-                    return;
-
-                this._updateGsettings('eq-preset', preset);
-
-                if (preset === 'custom')
-                    return;
-
-                const eqValues = this._modelData.eq?.presets?.[preset];
-                if (eqValues && this._eq) {
-                    this._updateGsettings('eq-custom', eqValues);
-                    this._eq.setValues(eqValues);
-                }
+                this._devInfo.updateDevice('eq-preset', this._eqDropdown.selected_item);
             });
         }
 
-        if ('sidetone' in this._settingsItems) {
+        if (this._modelData.sidetone) {
             const callGroup = new Adw.PreferencesGroup({title: _('Calls')});
             page.add(callGroup);
 
             this._sidetoneRow = new Adw.SwitchRow({
                 title: _('Sidetone'),
                 subtitle: _('Hear your own voice during calls'),
-                active: this._settingsItems['sidetone'],
+                active: this._devInfo.getValue('sidetone'),
             });
             this._sidetoneRow.connect('notify::active', () => {
-                if (this._sidetoneRow.active !== this._settingsItems['sidetone'])
-                    this._updateGsettings('sidetone', this._sidetoneRow.active);
+                this._devInfo.updateDevice('sidetone', this._sidetoneRow.active);
             });
             callGroup.add(this._sidetoneRow);
         }
 
-        if ('button-action' in this._settingsItems) {
+        if (this._modelData.buttonAction) {
             const controlsGroup = new Adw.PreferencesGroup({title: _('Controls')});
             page.add(controlsGroup);
 
@@ -184,63 +155,53 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Double press on the left earbud, needs a phone'),
                 options: [_('Voice Assistant'), _('Spotify'), _('No Action')],
                 values: [ButtonAction.VOICE_ASSISTANT, ButtonAction.SPOTIFY, ButtonAction.DISABLED],
-                initialValue: this._settingsItems['button-action'],
+                initialValue: this._devInfo.getValue('button-action'),
             });
             this._buttonDropdown.connect('notify::selected-item', () => {
-                const action = this._buttonDropdown.selected_item;
-                if (action !== undefined && action !== this._settingsItems['button-action'])
-                    this._updateGsettings('button-action', action);
+                this._devInfo.updateDevice('button-action', this._buttonDropdown.selected_item);
             });
             controlsGroup.add(this._buttonDropdown);
         }
 
-        const settingSignalId = this._settings.connect(`changed::${SettingsKey}`, () => {
-            this._settingsItems = this._readSettingsItems();
-            if (!this._settingsItems)
-                return;
+        this._devInfoSignalId = this._devInfo.connect('update-ui', (info, feature) => {
+            const value = info.getValue(feature);
 
-            this.title = this._settingsItems.alias;
+            switch (feature) {
+                case 'alias':
+                    this.title = value;
+                    break;
 
-            if (this._eqDropdown)
-                this._eqDropdown.selected_item = this._settingsItems['eq-preset'];
+                case 'eq-preset':
+                    if (this._eqDropdown)
+                        this._eqDropdown.selected_item = value;
+                    break;
 
-            if (this._sidetoneRow)
-                this._sidetoneRow.active = this._settingsItems['sidetone'];
+                case 'eq-custom':
+                    this._eq?.setValues(value);
+                    break;
 
-            if (this._buttonDropdown)
-                this._buttonDropdown.selected_item = this._settingsItems['button-action'];
+                case 'sidetone':
+                    if (this._sidetoneRow)
+                        this._sidetoneRow.active = value;
+                    break;
 
-            if (this._eq && this._settingsItems['eq-custom'])
-                this._eq.setValues(this._settingsItems['eq-custom']);
+                case 'button-action':
+                    if (this._buttonDropdown)
+                        this._buttonDropdown.selected_item = value;
+                    break;
+            }
         });
 
         this.connect('close-request', () => {
+            if (this._devInfoSignalId)
+                this._devInfo?.disconnect(this._devInfoSignalId);
+            this._devInfoSignalId = null;
+
             this._eq?.destroy();
             this._eq = null;
-
-            if (settingSignalId && this._settings)
-                this._settings.disconnect(settingSignalId);
-
-            this._settings = null;
+            this._devInfo = null;
 
             return false;
         });
-    }
-
-    _readSettingsItems() {
-        const list = this._settings.get_strv(SettingsKey).map(JSON.parse);
-        return list.find(info => info.path === this._devicePath);
-    }
-
-    _updateGsettings(key, value) {
-        const pairedDevice = this._settings.get_strv(SettingsKey);
-        const existingPathIndex =
-                pairedDevice.findIndex(item => JSON.parse(item).path === this._devicePath);
-        if (existingPathIndex !== -1) {
-            const existingItem = JSON.parse(pairedDevice[existingPathIndex]);
-            existingItem[key] = value;
-            pairedDevice[existingPathIndex] = JSON.stringify(existingItem);
-            this._settings.set_strv(SettingsKey, pairedDevice);
-        }
     }
 });

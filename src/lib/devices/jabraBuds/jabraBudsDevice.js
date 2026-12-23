@@ -3,18 +3,16 @@ import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
 import {createLogger, getDeviceIdentifier, hexBytes} from '../logger.js';
-import {
-    buds2to1BatteryLevel, validateProperties, launchConfigureWindow, SppUUidType, SppUUid,
-    isArrayEqual
-} from '../deviceUtils.js';
+import {DeviceInfo} from '../../deviceInfo.js';
+import {buds2to1BatteryLevel, SppUUidType, SppUUid} from '../deviceUtils.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {getBluezDeviceProxy} from '../../bluezDeviceProxy.js';
 import {JabraBudsSocket} from './jabraBudsSocket.js';
 import {JabraBudsModelList, HearThrough, ButtonAction} from './jabraBudsConfig.js';
 
-export const DeviceTypeJabraBuds = 'jabraBuds';
+import {ConfigureWindow} from '../../../preferences/devices/jabraBuds/configureWindow.js';
 
-const SettingsKey = 'jabra-buds-list';
+export const DeviceTypeJabraBuds = 'jabraBuds';
 
 const JabraVendorUuid = '00670067-d102-11e1-9b23-00025b00a5a5';
 
@@ -47,19 +45,16 @@ export const JabraBudsDevice = GObject.registerClass({
         this._alias = alias;
         this._extPath = extPath;
         this.updateDeviceMapCb = updateDeviceMapCb;
-        this._ignoreGsettingsChange = false;
 
         this._config = createConfig();
         this._props = createProperties();
-        this._fwVersion = '';
-        this._state = {};
         this._eqInitialized = false;
 
         const name = getBluezDeviceProxy(devicePath).Name;
         this._modelData = findModel(name) ?? findModel(alias) ?? JabraBudsModelList[0];
         this._log.info(`Model: ${this._modelData.name}`);
 
-        this._initSettings();
+        this._initializeDeviceInfo();
         this._updateIcons();
         this._setupNoiseControlConfig();
 
@@ -77,127 +72,69 @@ export const JabraBudsDevice = GObject.registerClass({
             this._callbacks, this._modelData);
     }
 
-    _initSettings() {
-        const m = this._modelData;
-        this._commonIcon = m.budsIcon;
+    _initializeDeviceInfo() {
+        const {eq, sidetone, buttonAction, budsIcon} = this._modelData;
 
-        const defaults = {
-            path: this._devicePath,
-            modelId: m.name,
-            alias: this._alias,
-            icon: this._commonIcon,
-            'fw-version': this._fwVersion,
-            ...m.eq?.presets && {'eq-preset': 'neutral'},
-            ...m.eq?.custom && {
-                'eq-custom':
-                    new Array(this._modelData.eq.bands).fill(0),
-            },
-            ...m.sidetone && {sidetone: true},
-            ...m.buttonAction && {'button-action': ButtonAction.VOICE_ASSISTANT},
-        };
-        this._defaultsDeviceSettings = defaults;
+        const features = [
+            {key: 'alias', default: ''},
+            {key: 'icon', default: budsIcon, persist: true},
+            {key: 'fw-version', default: '', persist: true},
+        ];
 
-        const devicesList = this._settings.get_strv(SettingsKey).map(JSON.parse);
-        if (!devicesList.some(d => d.path === this._devicePath)) {
-            devicesList.push(defaults);
-            this._settings.set_strv(SettingsKey, devicesList.map(JSON.stringify));
-        } else {
-            validateProperties(this._settings, SettingsKey, devicesList, defaults,
-                this._devicePath);
+        if (eq) {
+            features.push({key: 'eq-preset', default: 'neutral', persist: true});
+            features.push({
+                key: 'eq-custom', default: new Array(eq.bands).fill(0),
+                persist: true,
+            });
         }
 
-        this._settingsItems = this._readSettingsItems();
-        this._commonIcon = this._settingsItems['icon'];
+        if (sidetone)
+            features.push({key: 'sidetone', default: true, persist: true});
 
-        this._settingsHandlerId = this._settings.connect(`changed::${SettingsKey}`, () => {
-            if (!this._ignoreGsettingsChange)
-                this._onGsettingsChanged();
+        if (buttonAction) {
+            features.push({
+                key: 'button-action', default: ButtonAction.VOICE_ASSISTANT,
+                persist: true,
+            });
+        }
+
+        this._devInfo = new DeviceInfo({
+            settings: this._settings,
+            settingsKey: 'jabra-buds-list',
+            devicePath: this._devicePath,
+            features,
+        });
+
+        if (this._alias)
+            this._devInfo.updateUI('alias', this._alias);
+
+        const featureCallbacks = {
+            'icon': () => this._updateIcons(),
+            'eq-preset': () => this._setEqPreset(),
+            'eq-custom': () => this._setCustomEq(),
+            'sidetone': () => this._setSidetone(),
+            'button-action': () => this._setButtonAction(),
+        };
+
+        this._devInfoSignalId = this._devInfo.connect('update-device', (_info, feature) => {
+            featureCallbacks[feature]?.();
         });
     }
 
-    _readSettingsItems() {
-        const devicesList = this._settings.get_strv(SettingsKey).map(JSON.parse);
-        return devicesList.find(d => d.path === this._devicePath) ?? null;
-    }
-
-    _writeSetting(key, value) {
-        if (!this._settingsItems || this._settingsItems[key] === value)
-            return;
-
-        this._settingsItems[key] = value;
-        this._ignoreGsettingsChange = true;
-        const devicesList = this._settings.get_strv(SettingsKey).map(JSON.parse);
-        const index = devicesList.findIndex(d => d.path === this._devicePath);
-        if (index !== -1) {
-            devicesList[index] = this._settingsItems;
-            this._settings.set_strv(SettingsKey, devicesList.map(JSON.stringify));
-        }
-        this._ignoreGsettingsChange = false;
-    }
-
-    _onGsettingsChanged() {
-        const items = this._readSettingsItems();
-        if (!items)
-            return;
-        this._settingsItems = items;
-
-        if (items['icon'] !== this._commonIcon) {
-            this._commonIcon = items['icon'];
-            this._updateIcons();
-        }
-
-        if ('eq-preset' in items && this._state['eq-preset'] !== undefined &&
-                items['eq-preset'] !== this._state['eq-preset']) {
-            const gains = this._modelData.eq?.presets?.[items['eq-preset']];
-            if (gains) {
-                this._state['eq-preset'] = items['eq-preset'];
-                this._state['eq-custom'] = gains;
-                this._socket?.setEqGains(gains);
-            } else if (items['eq-preset'] === 'custom' && this._modelData.eq?.custom) {
-                this._state['eq-preset'] = 'custom';
-            }
-        }
-
-        if ('eq-custom' in items && this._state['eq-custom'] !== undefined &&
-                !isArrayEqual(items['eq-custom'], this._state['eq-custom'])) {
-            const gains = items['eq-custom'];
-            this._state['eq-custom'] = items['eq-custom'];
-            this._socket?.setEqGains(gains);
-        }
-
-        if ('sidetone' in items && this._state['sidetone'] !== undefined &&
-                items['sidetone'] !== this._state['sidetone']) {
-            this._state['sidetone'] = items['sidetone'];
-            this._socket?.setSidetone(items['sidetone']);
-        }
-
-        if ('button-action' in items && this._state['button-action'] !== undefined &&
-                items['button-action'] !== this._state['button-action']) {
-            this._state['button-action'] = items['button-action'];
-            this._socket?.setButtonAction(items['button-action']);
-        }
-    }
-
-    _reportState(key, value) {
-        if (!(key in this._defaultsDeviceSettings))
-            return;
-
-        this._state[key] = value;
-        this._writeSetting(key, value);
-    }
-
     _updateIcons() {
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
+        const commonIcon = this._devInfo.getValue('icon');
+        this._config.commonIcon = commonIcon;
+        this._config.albumArtIcon = commonIcon;
         this._config.battery1ShowOnDisconnect = true;
         this._config.showSettingsButton = true;
 
         if (this._modelData.batteryMultiple) {
-            this._config.battery1Icon = `${this._commonIcon}-left`;
-            this._config.battery2Icon = `${this._commonIcon}-right`;
+            this._config.battery1Icon = `${commonIcon}-left`;
+            this._config.battery2Icon = `${commonIcon}-right`;
             this._config.battery2ShowOnDisconnect = true;
         } else {
-            this._config.battery1Icon = this._commonIcon;
+            this._config.battery1Icon = commonIcon;
         }
 
         this.dataHandler?.setConfig(this._config);
@@ -235,7 +172,7 @@ export const JabraBudsDevice = GObject.registerClass({
                 this._toggle1ButtonClicked(value);
 
             if (command === 'settingsButtonClicked')
-                launchConfigureWindow(this._devicePath, DeviceTypeJabraBuds);
+                this._settingsButtonClicked();
         });
     }
 
@@ -250,8 +187,7 @@ export const JabraBudsDevice = GObject.registerClass({
     }
 
     updateFirmware(version) {
-        this._fwVersion = version;
-        this._writeSetting('fw-version', version);
+        this._devInfo?.updateUI('fw-version', version);
     }
 
     updateBatteryProps(props) {
@@ -290,24 +226,60 @@ export const JabraBudsDevice = GObject.registerClass({
                 preset.length === gains.length &&
                 preset.every((g, i) => g === gains[i]))?.[0] ?? 'custom';
 
-            this._reportState('eq-preset', presetId);
+            this._devInfo?.updateUI('eq-preset', presetId);
         }
 
-        this._reportState('eq-custom', gains);
+        this._devInfo?.updateUI('eq-custom', gains);
+    }
+
+    _setEqPreset() {
+        // 'custom' has no gains of its own, it keeps the current ones
+        const gains = this._modelData.eq.presets[this._devInfo.getValue('eq-preset')];
+        if (!gains)
+            return;
+
+        this._devInfo.updateUI('eq-custom', gains);
+        this._socket?.setEqGains(gains);
+    }
+
+    _setCustomEq() {
+        this._socket?.setEqGains(this._devInfo.getValue('eq-custom'));
     }
 
     updateSidetone(enabled) {
-        this._reportState('sidetone', enabled);
+        this._devInfo?.updateUI('sidetone', enabled);
+    }
+
+    _setSidetone() {
+        this._socket?.setSidetone(this._devInfo.getValue('sidetone'));
     }
 
     updateButtonAction(action) {
         if (Object.values(ButtonAction).includes(action))
-            this._reportState('button-action', action);
+            this._devInfo?.updateUI('button-action', action);
         else
             this._log.info(`Unknown button action ${hexBytes(action)}`);
     }
 
+    _setButtonAction() {
+        this._socket?.setButtonAction(this._devInfo.getValue('button-action'));
+    }
+
+    _settingsButtonClicked() {
+        if (!this._configureWindow) {
+            this._configureWindow = new ConfigureWindow(this._devInfo, this._modelData);
+            this._configureWindow.connect('close-request', () => {
+                this._configureWindow = null;
+                return false;
+            });
+        }
+        this._configureWindow.present();
+    }
+
     destroy() {
+        this._configureWindow?.close();
+        this._configureWindow = null;
+
         this._socket?.destroy();
         this._socket = null;
 
@@ -316,9 +288,11 @@ export const JabraBudsDevice = GObject.registerClass({
         this._dataHandlerId = null;
         this.dataHandler = null;
 
-        if (this._settingsHandlerId)
-            this._settings?.disconnect(this._settingsHandlerId);
-        this._settingsHandlerId = null;
+        if (this._devInfoSignalId)
+            this._devInfo?.disconnect(this._devInfoSignalId);
+        this._devInfoSignalId = null;
+        this._devInfo = null;
+
         this._settings = null;
     }
 });
