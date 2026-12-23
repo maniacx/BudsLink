@@ -177,7 +177,9 @@ export const ConfigureWindow = GObject.registerClass({
                     break;
 
                 case 'eq-custom':
-                    this._eq?.setValues(value);
+                    // Gains read back after a write may be older than the sliders
+                    if (this._eq && !this._eq.isEditing)
+                        this._eq.setValues(value);
                     break;
 
                 case 'sidetone':
