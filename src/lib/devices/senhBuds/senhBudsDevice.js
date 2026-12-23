@@ -1,18 +1,18 @@
 'use strict';
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
 import {createLogger, getDeviceIdentifier, hexBytes} from '../logger.js';
-import {
-    buds2to1BatteryLevel, validateProperties, launchConfigureWindow, isArrayEqual
-} from '../deviceUtils.js';
+import {buds2to1BatteryLevel, isArrayEqual} from '../deviceUtils.js';
+import {DeviceInfo} from '../../deviceInfo.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {MediaController} from '../mediaController.js';
 import {SenhBudsSocket} from './senhBudsSocket.js';
 import {CodecMap, PeqFilterType} from './senhBudsConfig.js';
 import {BtDeviceState, DeviceManagementAction} from '../commonEmuns.js';
+
+import {ConfigureWindow} from '../../../preferences/devices/senhBuds/configureWindow.js';
 
 export const DeviceTypeSenhBuds = 'senhBuds';
 
@@ -36,7 +36,6 @@ export const SenhBudsDevice = GObject.registerClass({
         this._alias = alias;
         this._extPath = extPath;
         this.updateDeviceMapCb = updateDeviceMapCb;
-        this._ignoreGsettingsChange = false;
         this._deviceInfo = [];
         this._pendingBTOperations = new Map();
 
@@ -99,383 +98,157 @@ export const SenhBudsDevice = GObject.registerClass({
 
         this._log.info(`Configuration: ${JSON.stringify(this._modelData, null, 2)}`);
 
-        this._commonIcon = this._modelData.budsIcon;
         this._config.battery1ShowOnDisconnect = true;
         this._config.showSettingsButton = true;
-
-        if (this._modelData.batteryCase)
-            this._caseIcon = `${this._modelData.case}`;
-
-        this._createDefaultSettings(modelId);
-
-        const devicesList = this._settings.get_strv('senh-buds-list').map(JSON.parse);
-
-        if (devicesList.length === 0 ||
-                !devicesList.some(device => device.path === this._devicePath)) {
-            this._addPropsToSettings(devicesList);
-        } else {
-            validateProperties(this._settings, 'senh-buds-list', devicesList,
-                this._defaultsDeviceSettings, this._devicePath);
-        }
-
-        this._updateInitialValues();
-        this._monitorSenhBudsListGsettings();
+        this._initializeDeviceInfo(modelId);
         this._updateIcons();
         this._setupNoiseControlConfig();
         this._updateCodecLabel();
 
-        if (this._modelData.ring) {
-            this._ringState = 'stopped';
-            this._settingsItems['ring-state'] = this._ringState;
-            this._updateGsettings();
-        }
+        if (this._modelData.ring)
+            this._devInfo?.updateUI('ring-state', 'stopped');
     }
 
-    _createDefaultSettings(modelId) {
-        this._defaultsDeviceSettings = {
-            path: this._devicePath,
-            modelId,
-            alias: this._alias,
-            icon: this._commonIcon,
-            'fw-version': this._fwVersion,
-            'serial': this._serialNo,
-
-            ...this._modelData.batteryCase && {
-                'case': this._caseIcon,
-            },
-
-            ...this._modelData.audioMode && {
-                'audio-mode': 0,
-            },
-
-            ...this._modelData.eq && {
-                'eq-preset': 'flat',
-            },
-
-            ...this._modelData.eq?.displayedBand !== undefined && {
-                'eq-custom': new Array(this._modelData.eq.displayedBand.length).fill(0),
-            },
-
-            ...this._modelData.eq?.bassBoost && {
-                'bass-boost': false,
-            },
-
-            ...this._modelData.peq && {
-                'peq-bands': this._modelData.peq.defaultBands.map(freq => ({
-                    freq,
-                    gain: 0,
-                    q: this._modelData.peq.q.bell.min,
-                    filter: 'bell',
-                    bypass: false,
-                })),
-                'pre-gain': 0,
-            },
-
-            ...this._modelData.crossfeed && {
-                'crossfeed': 0,
-            },
-
-            ...this._modelData.sideTone && {
-                'side-tone': 0,
-            },
-
-            ...this._modelData.comfortCalls && {
-                'comfort-call': false,
-            },
-
-            ...this._modelData.transPause && {
-                'trans-pause': false,
-            },
-
-            ...this._modelData.inEarDetection && {
-                'in-ear-setting': false,
-                'wear-detection-mode': 1,
-            },
-
-            ...this._modelData.smartPause && {
-                'smart-pause': false,
-            },
-
-            ...this._modelData.autoAnswer && {
-                'autoanswer': false,
-            },
-
-            ...this._modelData.autoPowerOff && {
-                'auto-power': 0,
-            },
-
-            ...this._modelData.ring && {
-                'ring-state': 'stopped',
-            },
-
-            ...this._modelData.dualConnection && {
-                'dev-mgmt': [],
-                'dev-mgmt-action': {seq: 0, action: 0, id: ''},
-                'own-dev': '',
-                'max-dev': 2,
-            },
-        };
-    }
-
-    _addPropsToSettings(devicesList) {
-        devicesList.push(this._defaultsDeviceSettings);
-        this._settings.set_strv('senh-buds-list', devicesList.map(JSON.stringify));
-    }
-
-    _updateInitialValues() {
-        const devicesList = this._settings.get_strv('senh-buds-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        this._commonIcon = this._settingsItems['icon'];
+    _initializeDeviceInfo(modelId) {
+        const features = [
+            {key: 'modelId', default: modelId, persist: true},
+            {key: 'alias', default: this._alias, persist: true},
+            {key: 'icon', default: this._modelData.budsIcon, persist: true},
+            {key: 'fw-version', default: '', persist: true},
+            {key: 'serial', default: '', persist: true},
+        ];
 
         if (this._modelData.batteryCase)
-            this._caseIcon = this._settingsItems['case'];
+            features.push({key: 'case', default: this._modelData.case, persist: true});
 
         if (this._modelData.audioMode)
-            this._audioMode = this._settingsItems['audio-mode'];
+            features.push({key: 'audio-mode', default: 0, persist: true});
 
-        if (this._modelData.eq?.displayedBand !== undefined)
-            this._customEq = this._settingsItems['eq-custom'];
+        if (this._modelData.eq)
+            features.push({key: 'eq-preset', default: 'flat', persist: true});
 
-        if (this._modelData.eq?.bassBoost)
-            this._bassBoost = this._settingsItems['bass-boost'];
-
-        if (this._modelData.crossfeed)
-            this._crossfeed = this._settingsItems['crossfeed'];
-
-        if (this._modelData.peq) {
-            this._peqBands = this._settingsItems['peq-bands'];
-            this._preGain = this._settingsItems['pre-gain'];
+        if (this._modelData.eq?.displayedBand !== undefined) {
+            const def = new Array(this._modelData.eq.displayedBand.length).fill(0);
+            features.push({key: 'eq-custom', default: def, persist: true});
         }
 
+        if (this._modelData.eq?.bassBoost)
+            features.push({key: 'bass-boost', default: false, persist: true});
+
+        if (this._modelData.peq) {
+            const def = this._modelData.peq.defaultBands.map(freq => ({
+                freq,
+                gain: 0,
+                q: this._modelData.peq.q.bell.min,
+                filter: 'bell',
+                bypass: false,
+            }));
+
+            features.push(
+                {key: 'peq-bands', default: def, persist: true},
+                {key: 'pre-gain', default: 0, persist: true}
+            );
+        }
+
+        if (this._modelData.crossfeed)
+            features.push({key: 'crossfeed', default: 0, persist: true});
+
         if (this._modelData.sideTone)
-            this._sideTone = this._settingsItems['side-tone'];
+            features.push({key: 'side-tone', default: 0, persist: true});
 
         if (this._modelData.comfortCalls)
-            this._comfortCall = this._settingsItems['comfort-call'];
+            features.push({key: 'comfort-call', default: false, persist: true});
 
         if (this._modelData.transPause)
-            this._transPause = this._settingsItems['trans-pause'];
+            features.push({key: 'trans-pause', default: false, persist: true});
 
         if (this._modelData.inEarDetection) {
-            this._inEarSetting = this._settingsItems['in-ear-setting'];
-            this._wearDetectionMode = this._settingsItems['wear-detection-mode'];
+            features.push(
+                {key: 'in-ear-setting', default: false, persist: true},
+                {key: 'wear-detection-mode', default: 1, persist: true}
+            );
         }
 
         if (this._modelData.smartPause)
-            this._smartPause = this._settingsItems['smart-pause'];
+            features.push({key: 'smart-pause', default: false, persist: true});
 
         if (this._modelData.autoAnswer)
-            this._autoAnswer = this._settingsItems['autoanswer'];
+            features.push({key: 'autoanswer', default: false, persist: true});
 
         if (this._modelData.autoPowerOff)
-            this._autoPowerOff = this._settingsItems['auto-power'];
+            features.push({key: 'auto-power', default: 0, persist: true});
 
         if (this._modelData.ring)
-            this._ringState = this._settingsItems['ring-state'];
+            features.push({key: 'ring-state', default: 'stopped', persist: true});
 
         if (this._modelData.dualConnection) {
-            this._devMgmtAction = this._settingsItems['dev-mgmt-action'];
-            this._maxDevices = this._settingsItems['max-dev'];
-            this._ownDevice = this._settingsItems['own-dev'];
-        }
-    }
-
-    _updateGsettingsProps() {
-        const devicesList = this._settings.get_strv('senh-buds-list').map(JSON.parse);
-        const existingPathIndex = devicesList.findIndex(item => item.path === this._devicePath);
-        if (existingPathIndex === -1)
-            return;
-
-        this._settingsItems = devicesList[existingPathIndex];
-
-        const icon = this._settingsItems['icon'];
-        if (this._commonIcon !== icon) {
-            this._commonIcon = icon;
-            this._updateIcons();
+            features.push(
+                {key: 'dev-mgmt', default: [], persist: true},
+                {key: 'dev-mgmt-action', default: {action: 0, id: ''}, relay: true},
+                {key: 'own-dev', default: '', persist: true},
+                {key: 'max-dev', default: 2, persist: true}
+            );
         }
 
-        if (this._modelData.batteryCase) {
-            const caseIcon = this._settingsItems['case'];
-            if (this._caseIcon !== caseIcon) {
-                this._caseIcon = caseIcon;
-                this._updateIcons();
-            }
-        }
+        this._devInfo = new DeviceInfo({
+            settings: this._settings,
+            settingsKey: 'senh-buds-list',
+            devicePath: this._devicePath,
+            features,
+        });
 
-        if (this._modelData.audioMode) {
-            const audioMode = this._settingsItems['audio-mode'];
-            if (this._audioMode !== audioMode) {
-                this._audioMode = audioMode;
-                this._setAudioMode(audioMode);
-            }
-        }
+        if (this._alias)
+            this._devInfo?.updateUI('alias', this._alias);
 
-        if (this._modelData.eq?.displayedBand !== undefined) {
-            const eqCustom = this._settingsItems['eq-custom'];
-            if (!this._customEq || !isArrayEqual(eqCustom, this._customEq)) {
-                const oldGains = this._customEq;
-                const newGains = eqCustom;
-                this._customEq = eqCustom;
-                this._setCustomEq(oldGains, newGains);
-            }
-        }
+        if (this._fwVersion)
+            this._devInfo?.updateUI('fw-version', this._fwVersion);
 
-        if (this._modelData.eq?.bassBoost) {
-            const bassBoost = this._settingsItems['bass-boost'];
-            if (this._bassBoost !== bassBoost) {
-                this._bassBoost = bassBoost;
-                this._setBassBoost(bassBoost);
-            }
-        }
+        if (this._serialNo)
+            this._devInfo?.updateUI('serial', this._serialNo);
 
-        if (this._modelData.peq) {
-            const peqBands = this._settingsItems['peq-bands'];
+        if (this._modelData.eq?.displayedBand !== undefined)
+            this._customEq = this._devInfo.getValue('eq-custom');
 
-            if (!isArrayEqual(peqBands, this._peqBands)) {
-                const oldBands = this._peqBands;
-                const newBands = peqBands;
+        if (this._modelData.peq)
+            this._peqBands = this._devInfo.getValue('peq-bands');
 
-                this._peqBands = peqBands;
-                this._setPeqBands(oldBands, newBands);
-            }
+        if (this._modelData.dualConnection)
+            this._deviceInfo = this._devInfo.getValue('dev-mgmt');
 
-            const preGain = this._settingsItems['pre-gain'];
-            if (this._preGain !== preGain) {
-                this._preGain = preGain;
-                this._setPeqPreGain(preGain);
-            }
-        }
-
-        if (this._modelData.crossfeed) {
-            const crossfeed = this._settingsItems['crossfeed'];
-            if (this._crossfeed !== crossfeed) {
-                this._crossfeed = crossfeed;
-                this._setCrossfeed(crossfeed);
-            }
-        }
-
-        if (this._modelData.sideTone) {
-            const sideTone = this._settingsItems['side-tone'];
-            if (this._sideTone !== sideTone) {
-                this._sideTone = sideTone;
-                this._setSideTone(sideTone);
-            }
-        }
-
-        if (this._modelData.comfortCalls) {
-            const comfortCall = this._settingsItems['comfort-call'];
-            if (this._comfortCall !== comfortCall) {
-                this._comfortCall = comfortCall;
-                this._setComfortCall(comfortCall);
-            }
-        }
-
-        if (this._modelData.transPause) {
-            const transPause = this._settingsItems['trans-pause'];
-            if (this._transPause !== transPause) {
-                this._transPause = transPause;
-                this._setTransPause(transPause);
-            }
-        }
-
-        if (this._modelData.inEarDetection) {
-            const inEarSetting = this._settingsItems['in-ear-setting'];
-            if (this._inEarSetting !== inEarSetting) {
-                this._inEarSetting = inEarSetting;
-                this._setInEarSetting(inEarSetting);
+        const featureCallbacks = {
+            'icon': () => this._updateIcons(),
+            'case': () => this._updateIcons(),
+            'audio-mode': () => this._setAudioMode(),
+            'eq-custom': () => this._setCustomEq(),
+            'bass-boost': () => this._setBassBoost(),
+            'peq-bands': () => this._setPeqBands(),
+            'pre-gain': () => this._setPeqPreGain(),
+            'crossfeed': () => this._setCrossfeed(),
+            'side-tone': () => this._setSideTone(),
+            'comfort-call': () => this._setComfortCall(),
+            'trans-pause': () => this._setTransPause(),
+            'in-ear-setting': () => {
+                this._setInEarSetting();
                 this._configureMediaController();
-            }
-            const wearDetectionMode = this._settingsItems['wear-detection-mode'];
-            if (this._wearDetectionMode !== wearDetectionMode) {
-                this._wearDetectionMode = wearDetectionMode;
-                this._configureMediaController();
-            }
-        }
+            },
+            'wear-detection-mode': () => this._configureMediaController(),
+            'smart-pause': () => this._setSmartPause(),
+            'autoanswer': () => this._setAutoAnswer(),
+            'auto-power': () => this._setAutoPowerOff(),
+            'dev-mgmt-action': () => this._setDeviceManagementAction(),
+            'ring-state': () => this._setRingMyBuds(),
+        };
 
-        if (this._modelData.smartPause) {
-            const smartPause = this._settingsItems['smart-pause'];
-            if (this._smartPause !== smartPause) {
-                this._smartPause = smartPause;
-                this._setSmartPause(smartPause);
-            }
-        }
-
-        if (this._modelData.autoAnswer) {
-            const autoAnswer = this._settingsItems['autoanswer'];
-            if (this._autoAnswer !== autoAnswer) {
-                this._autoAnswer = autoAnswer;
-                this._setAutoAnswer(autoAnswer);
-            }
-        }
-
-        if (this._modelData.autoPowerOff) {
-            const autoPowerOff = this._settingsItems['auto-power'];
-            if (this._autoPowerOff !== autoPowerOff) {
-                this._autoPowerOff = autoPowerOff;
-                this._setAutoPowerOff(autoPowerOff);
-            }
-        }
-
-        if (this._modelData.ring) {
-            const state = this._settingsItems['ring-state'];
-            if (this._ringState !== state) {
-                this._ringState = state;
-                this._setRingMyBuds(state);
-            }
-        }
-
-        if (this._modelData.dualConnection) {
-            const devMgmtAction = this._settingsItems['dev-mgmt-action'];
-            if (this._devMgmtAction.seq !== devMgmtAction.seq) {
-                this._devMgmtAction = devMgmtAction;
-
-                switch (devMgmtAction.action) {
-                    case DeviceManagementAction.Connect:
-                        this._connectPairedDev(devMgmtAction.id);
-                        break;
-
-                    case DeviceManagementAction.Disconnect:
-                        this._disconnectPairedDev(devMgmtAction.id);
-                        break;
-
-                    case DeviceManagementAction.Remove:
-                        this._removePairedDev(devMgmtAction.id);
-                        break;
-                }
-            }
-        }
-    }
-
-    _monitorSenhBudsListGsettings() {
-        this._settingsHandlerId = this._settings?.connect('changed::senh-buds-list', () => {
-            if (this._ignoreGsettingsChange)
-                return;
-
-            this._updateGsettingsProps();
+        this._devInfoSignalId = this._devInfo.connect('update-device', (info, feature) => {
+            featureCallbacks[feature]?.();
         });
     }
 
-    _updateGsettings() {
-        this._ignoreGsettingsChange = true;
-
-        const currentList = this._settings.get_strv('senh-buds-list').map(JSON.parse);
-        const index = currentList.findIndex(d => d.path === this._devicePath);
-
-        if (index !== -1) {
-            currentList[index] = this._settingsItems;
-            this._settings.set_strv('senh-buds-list', currentList.map(JSON.stringify));
-        }
-
-        this._ignoreGsettingsChange = false;
-    }
-
     _configureMediaController() {
-        const enableMediaController = this._wearDetectionMode !== 0 && this._inEarSetting;
+        const wearDetectionMode = this._devInfo.getValue('wear-detection-mode');
+        const inEarSetting = this._devInfo.getValue('in-ear-setting');
+
+        const enableMediaController = wearDetectionMode !== 0 && inEarSetting;
 
         if (enableMediaController && !this._mediaController) {
             this._mediaController = new MediaController(this._settings, this._devicePath);
@@ -499,17 +272,18 @@ export const SenhBudsDevice = GObject.registerClass({
     }
 
     _updateIcons() {
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
+        const commonIcon = this._devInfo.getValue('icon');
+        this._config.commonIcon = commonIcon;
+        this._config.albumArtIcon = commonIcon;
 
         this._config.battery1ShowOnDisconnect = true;
         if (this._modelData.batteryMultiple) {
-            this._config.battery1Icon = `${this._commonIcon}-left`;
-            this._config.battery2Icon = `${this._commonIcon}-right`;
+            this._config.battery1Icon = `${commonIcon}-left`;
+            this._config.battery2Icon = `${commonIcon}-right`;
             this._config.battery2ShowOnDisconnect = true;
-            this._config.battery3Icon = this._caseIcon;
+            this._config.battery3Icon = this._devInfo.getValue('case');
         } else {
-            this._config.battery1Icon = this._commonIcon;
+            this._config.battery1Icon = commonIcon;
         }
 
         this.dataHandler?.setConfig(this._config);
@@ -517,18 +291,12 @@ export const SenhBudsDevice = GObject.registerClass({
 
     updateFirmware(fwVersion) {
         this._fwVersion = fwVersion;
-        if (this._settingsItems) {
-            this._settingsItems['fw-version'] = fwVersion;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('fw-version', fwVersion);
     }
 
     updateSerial(serial) {
         this._serialNo = serial;
-        if (this._settingsItems) {
-            this._settingsItems['serial'] = serial;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('serial', serial);
     }
 
     _setupNoiseControlConfig() {
@@ -668,12 +436,14 @@ export const SenhBudsDevice = GObject.registerClass({
         this._bothBudsInEar = bothBudsInEar;
         this._budInEar = budInEar;
 
-        if (this._wearDetectionMode !== 0) {
+        const wearDetectionMode = this._devInfo.getValue('wear-detection-mode');
+
+        if (wearDetectionMode !== 0) {
             let playbackMode = null;
 
-            if (this._wearDetectionMode === 1 && bothBudsInEarChanged)
+            if (wearDetectionMode === 1 && bothBudsInEarChanged)
                 playbackMode = this._bothBudsInEar ? 'play' : 'pause';
-            else if (this._wearDetectionMode === 2 && budInEarChanged)
+            else if (wearDetectionMode === 2 && budInEarChanged)
                 playbackMode = this._budInEar ? 'play' : 'pause';
 
             if (playbackMode)
@@ -786,14 +556,11 @@ export const SenhBudsDevice = GObject.registerClass({
 
     updateAudioMode(mode) {
         this._log.info(`updateAudioMode mode: ${hexBytes(mode)}`);
-        if (this._audioMode !== mode) {
-            this._audioMode = mode;
-            this._settingsItems['audio-mode'] = mode;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('audio-mode', mode);
     }
 
-    _setAudioMode(mode) {
+    _setAudioMode() {
+        const mode = this._devInfo.getValue('audio-mode');
         this._senhBudsSocket?.setAudioMode(mode);
     }
 
@@ -807,40 +574,26 @@ export const SenhBudsDevice = GObject.registerClass({
             }
         }
 
-        let settingsChanged = false;
-
-        if (this._settingsItems['eq-preset'] !== preset) {
-            this._settingsItems['eq-preset'] = preset;
-            settingsChanged = true;
-        }
-
-        if (!isArrayEqual(arr, this._customEq)) {
-            this._customEq = arr;
-            this._settingsItems['eq-custom'] = arr;
-            settingsChanged = true;
-        }
-
-        if (settingsChanged)
-            this._updateGsettings();
+        this._devInfo?.updateUI('eq-preset', preset);
+        this._devInfo?.updateUI('eq-custom', arr);
     }
 
-    _setCustomEq(oldGains, newGains) {
-        for (let i = 0; i < oldGains.length; i++) {
-            if (oldGains[i] !== newGains[i])
+    _setCustomEq() {
+        const newGains = this._devInfo.getValue('eq-custom');
+        for (let i = 0; i < this._customEq.length; i++) {
+            if (this._customEq[i] !== newGains[i])
                 this._senhBudsSocket?.setEqBand(i, newGains[i]);
         }
+        this._customEq = newGains;
     }
 
     updateBassBoost(enable) {
         this._log.info(`updateBassBoost enable: ${enable}`);
-        if (this._bassBoost !== enable) {
-            this._bassBoost = enable;
-            this._settingsItems['bass-boost'] = enable;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('bass-boost', enable);
     }
 
-    _setBassBoost(enable) {
+    _setBassBoost() {
+        const enable = this._devInfo.getValue('bass-boost');
         this._senhBudsSocket?.setBassBoost(enable);
     }
 
@@ -856,10 +609,8 @@ export const SenhBudsDevice = GObject.registerClass({
             }
         }
 
-        if (changed) {
-            this._settingsItems['peq-bands'] = this._peqBands;
-            this._updateGsettings();
-        }
+        if (changed)
+            this._devInfo?.updateUI('peq-bands', this._peqBands);
     }
 
     updatePeqGain(arr) {
@@ -874,10 +625,8 @@ export const SenhBudsDevice = GObject.registerClass({
             }
         }
 
-        if (changed) {
-            this._settingsItems['peq-bands'] = this._peqBands;
-            this._updateGsettings();
-        }
+        if (changed)
+            this._devInfo?.updateUI('peq-bands', this._peqBands);
     }
 
     updatePeqQ(arr) {
@@ -892,10 +641,8 @@ export const SenhBudsDevice = GObject.registerClass({
             }
         }
 
-        if (changed) {
-            this._settingsItems['peq-bands'] = this._peqBands;
-            this._updateGsettings();
-        }
+        if (changed)
+            this._devInfo?.updateUI('peq-bands', this._peqBands);
     }
 
     updatePeqFilter(arr) {
@@ -935,23 +682,13 @@ export const SenhBudsDevice = GObject.registerClass({
             }
         }
 
-        if (changed) {
-            this._settingsItems['peq-bands'] = this._peqBands;
-            this._updateGsettings();
-        }
+        if (changed)
+            this._devInfo?.updateUI('peq-bands', this._peqBands);
     }
 
-    updatePeqPreGain(level) {
-        this._log.info(`updatePeqPreGain level: ${level}`);
-
-        if (this._preGain !== level) {
-            this._preGain = level;
-            this._settingsItems['pre-gain'] = level;
-            this._updateGsettings();
-        }
-    }
-
-    _setPeqBands(oldBands, newBands) {
+    _setPeqBands() {
+        const oldBands = this._peqBands;
+        const newBands = this._devInfo.getValue('peq-bands');
         const bandCount = Math.min(oldBands.length, newBands.length);
 
         for (let i = 0; i < bandCount; i++) {
@@ -988,119 +725,94 @@ export const SenhBudsDevice = GObject.registerClass({
         }
     }
 
-    _setPeqPreGain(gain) {
+    updatePeqPreGain(gain) {
+        this._log.info(`updatePeqPreGain level: ${gain}`);
+        this._devInfo?.updateUI('pre-gain', gain);
+    }
+
+    _setPeqPreGain() {
+        const gain = this._devInfo.getValue('pre-gain');
         this._senhBudsSocket?.setPeqPreGain(gain);
     }
 
     updateCrossfeed(level) {
         this._log.info(`updateCrossfeed level: ${level}`);
-        if (this._crossfeed !== level) {
-            this._crossfeed = level;
-            this._settingsItems['crossfeed'] = level;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('crossfeed', level);
     }
 
-    _setCrossfeed(level) {
+    _setCrossfeed() {
+        const level = this._devInfo.getValue('crossfeed');
         this._senhBudsSocket?.setCrossfeed(level);
     }
 
     updateSideTone(level) {
         this._log.info(`updateSideTone level: ${level}`);
-        if (this._sideTone !== level) {
-            this._sideTone = level;
-            this._settingsItems['side-tone'] = level;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('side-tone', level);
     }
 
-    _setSideTone(level) {
+    _setSideTone() {
+        const level = this._devInfo.getValue('side-tone');
         this._senhBudsSocket?.setSideTone(level);
     }
 
     updateComfortCall(enable) {
         this._log.info(`updateComfortCall enable: ${enable}`);
-        if (this._comfortCall !== enable) {
-            this._comfortCall = enable;
-            this._settingsItems['comfort-call'] = enable;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('comfort-call', enable);
     }
 
-    _setComfortCall(enable) {
+    _setComfortCall() {
+        const enable = this._devInfo.getValue('comfort-call');
         this._senhBudsSocket?.setComfortCall(enable);
     }
 
     updateTransPause(enable) {
         this._log.info(`updateTransPause enable: ${enable}`);
-        if (this._transPause !== enable) {
-            this._transPause = enable;
-            this._settingsItems['trans-pause'] = enable;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('trans-pause', enable);
     }
 
-    _setTransPause(enable) {
+    _setTransPause() {
+        const enable = this._devInfo.getValue('trans-pause');
         this._senhBudsSocket?.setTransPause(enable);
     }
 
     updateInEarSetting(enable) {
         this._log.info(`updateInEarSetting enable: ${enable}`);
-        if (this._inEarSetting !== enable) {
-            this._inEarSetting = enable;
-            this._settingsItems['in-ear-setting'] = enable;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('in-ear-setting', enable);
     }
 
-    _setInEarSetting(enable) {
+    _setInEarSetting() {
+        const enable = this._devInfo.getValue('in-ear-setting');
         this._senhBudsSocket?.setInEarSetting(enable);
     }
 
     updateSmartPause(enable) {
         this._log.info(`updateSmartPause enable: ${enable}`);
-        if (this._smartPause !== enable) {
-            this._smartPause = enable;
-            this._settingsItems['smart-pause'] = enable;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('smart-pause', enable);
     }
 
-    _setSmartPause(enable) {
+    _setSmartPause() {
+        const enable = this._devInfo.getValue('smart-pause');
         this._senhBudsSocket?.setSmartPause(enable);
     }
 
     updateAutoAnswer(enable) {
         this._log.info(`updateAutoAnswer enable: ${enable}`);
-        if (this._autoAnswer !== enable) {
-            this._autoAnswer = enable;
-            this._settingsItems['autoanswer'] = enable;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('autoanswer', enable);
     }
 
-    _setAutoAnswer(enable) {
+    _setAutoAnswer() {
+        const enable = this._devInfo.getValue('autoanswer');
         this._senhBudsSocket?.setAutoAnswer(enable);
     }
 
     updateAutoPowerOff(time) {
         this._log.info(`updateAutoPowerOff enable: ${time}`);
-        if (this._autoPowerOff !== time) {
-            this._autoPowerOff = time;
-            this._settingsItems['auto-power'] = time;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('auto-power', time);
     }
 
-    _setAutoPowerOff(time) {
+    _setAutoPowerOff() {
+        const time = this._devInfo.getValue('auto-power');
         this._senhBudsSocket?.setAutoPowerOff(time);
-    }
-
-    _settingsButtonClicked() {
-        this._configureWindowLauncherCancellable = new Gio.Cancellable();
-        launchConfigureWindow(this._devicePath, 'senhBuds', this._extPath,
-            this._configureWindowLauncherCancellable);
-        this._configureWindowLauncherCancellable = null;
     }
 
     _updateCodecLabel() {
@@ -1116,20 +828,12 @@ export const SenhBudsDevice = GObject.registerClass({
 
     updatePairedDevMax(max) {
         this._log.info(`updatePairedDevMax max: ${max}`);
-        if (this._maxDevices !== max) {
-            this._maxDevices = max;
-            this._settingsItems['max-dev'] = max;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('max-dev', max);
     }
 
     updatePairedDevOwn(id) {
         this._log.info(`updatePairedDevOwn id: ${id}`);
-        if (this._ownDevice !== id) {
-            this._ownDevice = id;
-            this._settingsItems['own-dev'] = id;
-            this._updateGsettings();
-        }
+        this._devInfo?.updateUI('own-dev', id);
     }
 
     updatePairedDevList(size) {
@@ -1149,8 +853,7 @@ export const SenhBudsDevice = GObject.registerClass({
             });
         }
 
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
     }
 
     updatePairedDevInfo(id, name, connected) {
@@ -1180,10 +883,8 @@ export const SenhBudsDevice = GObject.registerClass({
             changed = true;
         }
 
-        if (changed) {
-            this._settingsItems['dev-mgmt'] = this._deviceInfo;
-            this._updateGsettings();
-        }
+        if (changed)
+            this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
     }
 
     updatePairedDevStatus(id, connected) {
@@ -1197,8 +898,7 @@ export const SenhBudsDevice = GObject.registerClass({
         device.connected = connected !== 0;
         device.state = BtDeviceState.Ready;
 
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
 
         this._stopBTTimeout(id);
     }
@@ -1214,8 +914,7 @@ export const SenhBudsDevice = GObject.registerClass({
 
             if (device) {
                 device.state = BtDeviceState.Ready;
-                this._settingsItems['dev-mgmt'] = this._deviceInfo;
-                this._updateGsettings();
+                this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
             }
 
             this._pendingBTOperations.delete(id);
@@ -1249,8 +948,7 @@ export const SenhBudsDevice = GObject.registerClass({
 
         if (device) {
             device.state = BtDeviceState.Ready;
-            this._settingsItems['dev-mgmt'] = this._deviceInfo;
-            this._updateGsettings();
+            this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
         }
 
         this._stopBTTimeout(id);
@@ -1265,8 +963,7 @@ export const SenhBudsDevice = GObject.registerClass({
             return;
 
         device.state = BtDeviceState.Processing;
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
         this._startBTTimeout(id, 'connect');
         this._senhBudsSocket?.connectPairedDev(id);
     }
@@ -1283,8 +980,7 @@ export const SenhBudsDevice = GObject.registerClass({
 
         if (device) {
             device.state = BtDeviceState.Ready;
-            this._settingsItems['dev-mgmt'] = this._deviceInfo;
-            this._updateGsettings();
+            this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
         }
 
         this._stopBTTimeout(id);
@@ -1299,8 +995,7 @@ export const SenhBudsDevice = GObject.registerClass({
             return;
 
         device.state = BtDeviceState.Processing;
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
         this._startBTTimeout(id, 'disconnect');
         this._senhBudsSocket?.disconnectPairedDev(id);
     }
@@ -1317,8 +1012,7 @@ export const SenhBudsDevice = GObject.registerClass({
 
         if (device) {
             device.state = BtDeviceState.Ready;
-            this._settingsItems['dev-mgmt'] = this._deviceInfo;
-            this._updateGsettings();
+            this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
         }
 
         this._stopBTTimeout(id);
@@ -1333,15 +1027,44 @@ export const SenhBudsDevice = GObject.registerClass({
             return;
 
         device.state = BtDeviceState.Processing;
-        this._settingsItems['dev-mgmt'] = this._deviceInfo;
-        this._updateGsettings();
+        this._devInfo?.updateUI('dev-mgmt', this._deviceInfo);
         this._startBTTimeout(id, 'remove');
         this._senhBudsSocket?.removePairedDev(id);
     }
 
+    _setDeviceManagementAction() {
+        const devMgmtAction = this._devInfo.getValue('dev-mgmt-action');
+
+        switch (devMgmtAction.action) {
+            case DeviceManagementAction.Connect:
+                this._connectPairedDev(devMgmtAction.id);
+                break;
+
+            case DeviceManagementAction.Disconnect:
+                this._disconnectPairedDev(devMgmtAction.id);
+                break;
+
+            case DeviceManagementAction.Remove:
+                this._removePairedDev(devMgmtAction.id);
+                break;
+        }
+    }
+
+    _settingsButtonClicked() {
+        if (this._configureWindow) {
+            this._configureWindow.present();
+        } else {
+            this._configureWindow = new ConfigureWindow(this._devInfo, this._modelData);
+            this._configureWindow.connect('close-request', () => {
+                this._configureWindow = null;
+            });
+            this._configureWindow.present();
+        }
+    }
+
     destroy() {
-        this._configureWindowLauncherCancellable?.cancel();
-        this._configureWindowLauncherCancellable = null;
+        this._configureWindow?.close();
+        this._configureWindow = null;
 
         this._senhBudsSocket?.destroy();
         this._senhBudsSocket = null;
@@ -1351,13 +1074,16 @@ export const SenhBudsDevice = GObject.registerClass({
 
         this._pendingBTOperations.clear();
 
+        if (this._devInfoSignalId)
+            this._devInfo?.disconnect(this._devInfoSignalId);
+        this._devInfoSignalId = null;
+        this._devInfo = null;
+
         if (this._dataHandlerId)
             this.dataHandler?.disconnect(this._dataHandlerId);
         this._dataHandlerId = null;
         this.dataHandler = null;
-        if (this._settingsHandlerId)
-            this._settings?.disconnect(this._settingsHandlerId);
-        this._settingsHandlerId = null;
+
         if (this._mediaHandlerId)
             this._mediaController?.disconnect(this._mediaHandlerId);
         this._mediaHandlerId = null;

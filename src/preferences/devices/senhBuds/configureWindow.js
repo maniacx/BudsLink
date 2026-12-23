@@ -10,20 +10,20 @@ import {RadioButtonRowWidget} from './../../widgets/radioButtonRowWidget.js';
 import {EqualizerWidget} from './../../widgets/equalizerWidget.js';
 import {ParametricEqRowWidget} from './../../widgets/peqRowWidget.js';
 import {DeviceManagementRow} from './../../widgets/deviceMgmtRowWidget.js';
-import {SenhBudsModelList} from '../../../lib/devices/senhBuds/senhBudsConfig.js';
 
 export const ConfigureWindow = GObject.registerClass({
     GTypeName: 'BudsLink_SenhBudsConfigureWindow',
 }, class ConfigureWindow extends Adw.Window {
-    constructor(settings, mac, devicePath, parentWindow, modal = false) {
+    constructor(devInfo, modelData) {
         super({
             default_width: 650,
             default_height: 650,
             width_request: 320,
             height_request: 100,
-            modal,
-            transient_for: parentWindow ?? null,
         });
+
+        this._devInfo = devInfo;
+        this._modelData = modelData;
 
         this._isCompactMode = false;
 
@@ -48,23 +48,7 @@ export const ConfigureWindow = GObject.registerClass({
             this._updateCompactStatus();
         });
 
-        this._settings = settings;
-        this._devicePath = devicePath;
-
-        const pathsString = settings.get_strv('senh-buds-list').map(JSON.parse);
-        this._settingsItems = pathsString.find(info => info.path === devicePath);
-
-        if (!this._settingsItems)
-            return;
-
-        this.title = this._settingsItems.alias;
-
-        const modelId = this._settingsItems.modelId;
-
-        this._modelData = SenhBudsModelList.find(model => model.id?.includes(modelId));
-
-        if (!this._modelData)
-            return;
+        this.title = this._devInfo.getValue('alias');
 
         const toolViewBar = new Adw.ToolbarView();
         const headerBar = new Adw.HeaderBar();
@@ -76,21 +60,21 @@ export const ConfigureWindow = GObject.registerClass({
 
         const iconSelector = new IconSelectorWidget({
             hasMultiple: this._modelData.batteryMultiple,
-            initialIcon: this._settingsItems['icon'],
+            initialIcon: this._devInfo.getValue('icon'),
             hasCase: this._modelData.batteryCase,
-            initialCaseIcon: this._modelData.batteryCase ? this._settingsItems['case'] : '',
-            mac,
-            fw: this._settingsItems['fw-version'],
-            serial: this._settingsItems['serial'],
+            initialCaseIcon: this._modelData.batteryCase ? this._devInfo.getValue('case') : '',
+            mac: this._devInfo.mac,
+            fw: this._devInfo.getValue('fw-version'),
+            serial: this._devInfo.getValue('serial'),
         });
 
         iconSelector.connect('notify::selected-icon', () => {
-            this._updateGsettings('icon', iconSelector.selected_icon);
+            this._devInfo.updateDevice('icon', iconSelector.selected_icon);
         });
 
         if (this._modelData.batteryCase) {
             iconSelector.connect('notify::selected-case-icon', () => {
-                this._updateGsettings('case', iconSelector.selected_case_icon);
+                this._devInfo.updateDevice('case', iconSelector.selected_case_icon);
             });
         }
 
@@ -102,63 +86,94 @@ export const ConfigureWindow = GObject.registerClass({
         this._addMiscSetting();
         this._addDevMgmtSetting();
 
-        const settingSignalId = this._settings.connect('changed::senh-buds-list', () => {
-            const updatedList = this._settings.get_strv('senh-buds-list').map(JSON.parse);
-            this._settingsItems = updatedList.find(info => info.path === devicePath);
+        this._devInfoSignalId = this._devInfo.connect('update-ui', (info, feature) => {
+            const value = info.getValue(feature);
 
-            if (!this._settingsItems)
-                return;
+            switch (feature) {
+                case 'alias':
+                    this.title = value;
+                    break;
 
-            this.title = this._settingsItems.alias;
+                case 'audio-mode':
+                    if (this._audioModeDropdown) {
+                        this._audioModeDropdown.selected_item = value;
+                        this._updateSoundVisibility();
+                    }
+                    break;
 
-            if (this._audioModeDropdown)
-                this._audioModeDropdown.selected_item = this._settingsItems['audio-mode'];
+                case 'eq-preset':
+                    if (this._eqPresetDropdown)
+                        this._eqPresetDropdown.selected_item = value;
+                    break;
 
-            if (this._eqPresetDropdown)
-                this._eqPresetDropdown.selected_item = this._settingsItems['eq-preset'];
+                case 'eq-custom':
+                    if (this._eq)
+                        this._eq.setValues(value);
+                    break;
 
-            if (this._modelData.eq?.custom !== undefined)
-                this._eq.setValues(this._settingsItems['eq-custom']);
+                case 'bass-boost':
+                    if (this._bassBoostSwitch)
+                        this._bassBoostSwitch.active = value;
+                    break;
 
-            if (this._bassBoostSwitch)
-                this._bassBoostSwitch.active = this._settingsItems['bass-boost'];
+                case 'peq-bands':
+                case 'pre-gain':
+                    if (this._peqRow?.dialog)
+                        this._updatePeqParams();
+                    break;
 
-            if (this._peqRow?.dialog)
-                this._updatePeqParams();
+                case 'crossfeed':
+                    if (this._crossfeedDropdown)
+                        this._crossfeedDropdown.selected_item = value;
+                    break;
 
-            if (this._crossfeedDropdown)
-                this._crossfeedDropdown.selected_item = this._settingsItems['crossfeed'];
+                case 'in-ear-setting':
+                    if (this._inEarDetectionSwitch) {
+                        this._inEarDetectionSwitch.active = value;
+                        this._updateInEarSensitivity();
+                    }
+                    break;
 
-            if (this._inEarDetectionSwitch)
-                this._inEarDetectionSwitch.active = this._settingsItems['in-ear-setting'];
+                case 'smart-pause':
+                    if (this._smartPauseSwitch)
+                        this._smartPauseSwitch.active = value;
+                    break;
 
-            if (this._smartPauseSwitch)
-                this._smartPauseSwitch.active = this._settingsItems['smart-pause'];
+                case 'autoanswer':
+                    if (this._autoAnswerSwitch)
+                        this._autoAnswerSwitch.active = value;
+                    break;
 
-            if (this._autoAnswerSwitch)
-                this._autoAnswerSwitch.active = this._settingsItems['autoanswer'];
+                case 'trans-pause':
+                    if (this._transPauseSwitch)
+                        this._transPauseSwitch.active = value;
+                    break;
 
-            if (this._transPauseSwitch)
-                this._transPauseSwitch.active = this._settingsItems['trans-pause'];
+                case 'auto-power':
+                    if (this._autoPowerOffDropdown)
+                        this._autoPowerOffDropdown.selected_item = value;
+                    break;
 
-            if (this._autoPowerOffDropdown)
-                this._autoPowerOffDropdown.selected_item = this._settingsItems['auto-power'];
+                case 'side-tone':
+                    if (this._sideToneSlider)
+                        this._sideToneSlider.value = value;
+                    break;
 
-            if (this._sideToneSlider)
-                this._sideToneSlider.value = this._settingsItems['side-tone'];
+                case 'comfort-call':
+                    if (this._comfortCallsSwitch)
+                        this._comfortCallsSwitch.active = value;
+                    break;
 
-            if (this._comfortCallsSwitch)
-                this._comfortCallsSwitch.active = this._settingsItems['comfort-call'];
+                case 'dev-mgmt':
+                    if (this._dualConnSwitch)
+                        this._dualConnSwitch.updateDevices(value);
+                    break;
 
-            if (this._dualConnSwitch) {
-                const deviceInfo = this._settingsItems['dev-mgmt'];
-                this._dualConnSwitch?.updateDevices(deviceInfo);
-                const ownDevice = this._settingsItems['own-dev'];
-                this._dualConnSwitch?.updateOwnDevice(ownDevice);
+                case 'own-dev':
+                    if (this._dualConnSwitch)
+                        this._dualConnSwitch.updateOwnDevice(value);
+                    break;
             }
-
-            this._updateInEarSensitivity();
-            this._updateSoundVisibility();
         });
 
         this.connect('close-request', () => {
@@ -169,30 +184,18 @@ export const ConfigureWindow = GObject.registerClass({
             this._peqRow = null;
 
             if (this._modelData.ring) {
-                const ringState = this._settingsItems?.['ring-state'];
+                const ringState = this._devInfo.getValue('ring-state');
                 if (ringState === 'playing')
-                    this._updateGsettings('ring-state', 'stopped');
+                    this._devInfo.updateDevice('ring-state', 'stopped');
             }
 
-            if (settingSignalId && this._settings)
-                this._settings.disconnect(settingSignalId);
-
-            this._settings = null;
+            if (this._devInfoSignalId)
+                this._devInfo?.disconnect(this._devInfoSignalId);
+            this._devInfoSignalId = null;
+            this._devInfo = null;
 
             return false;
         });
-    }
-
-    _updateGsettings(key, value) {
-        const pairedDevice = this._settings.get_strv('senh-buds-list');
-        const existingPathIndex =
-                pairedDevice.findIndex(item => JSON.parse(item).path === this._devicePath);
-        if (existingPathIndex !== -1) {
-            const existingItem = JSON.parse(pairedDevice[existingPathIndex]);
-            existingItem[key] = value;
-            pairedDevice[existingPathIndex] = JSON.stringify(existingItem);
-            this._settings.set_strv('senh-buds-list', pairedDevice);
-        }
     }
 
     _addSoundSettings() {
@@ -225,11 +228,11 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Customize your listening experience'),
                 options: audioModeOptions,
                 values: audioModeValues,
-                initialValue: this._settingsItems['audio-mode'],
+                initialValue: this._devInfo.getValue('audio-mode'),
             });
 
             this._audioModeDropdown.connect('notify::selected-item', () => {
-                this._updateGsettings('audio-mode', this._audioModeDropdown.selected_item);
+                this._devInfo.updateDevice('audio-mode', this._audioModeDropdown.selected_item);
                 this._updateSoundVisibility();
             });
 
@@ -277,7 +280,7 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Change the sound signature'),
                 options: presetOptions,
                 values: presetValues,
-                initialValue: this._settingsItems['eq-preset'],
+                initialValue: this._devInfo.getValue('eq-preset'),
                 ...customEqButton,
             });
 
@@ -309,7 +312,7 @@ export const ConfigureWindow = GObject.registerClass({
 
             const range = this._modelData.eq.range;
 
-            const initialValues = this._settingsItems['eq-custom'];
+            const initialValues = this._devInfo.getValue('eq-custom');
 
             this._eq = new EqualizerWidget({
                 freqs,
@@ -323,18 +326,18 @@ export const ConfigureWindow = GObject.registerClass({
 
             this._eq.connect('eq-changed', (_w, arr) => {
                 this._eqPresetDropdown.selected_item = 'custom';
-                this._updateGsettings('eq-custom', arr);
+                this._devInfo.updateDevice('eq-custom', arr);
             });
 
             this._eqPresetDropdown.connect('notify::selected-item', () => {
                 const preset = this._eqPresetDropdown.selected_item;
-                this._updateGsettings('eq-preset', preset);
+                this._devInfo.updateDevice('eq-preset', preset);
                 if (preset === 'custom')
                     return;
 
                 const eqValues = this._modelData.eq?.presets?.[preset];
                 if (eqValues) {
-                    this._updateGsettings('eq-custom', eqValues);
+                    this._devInfo.updateDevice('eq-custom', eqValues);
                     this._eq.setValues(eqValues);
                 }
             });
@@ -350,10 +353,10 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Enhances bass in real time'),
             });
 
-            this._bassBoostSwitch.active = this._settingsItems['bass-boost'];
+            this._bassBoostSwitch.active = this._devInfo.getValue('bass-boost');
 
             this._bassBoostSwitch.connect('notify::active', () => {
-                this._updateGsettings('bass-boost', this._bassBoostSwitch.active);
+                this._devInfo.updateDevice('bass-boost', this._bassBoostSwitch.active);
             });
 
             eqGroup.add(this._bassBoostSwitch);
@@ -366,7 +369,7 @@ export const ConfigureWindow = GObject.registerClass({
             this._updatePeqParams(true);
 
             this._peqRow.dialog.connect('peq-changed', (_dialog, peqState) => {
-                const peqBands = this._settingsItems['peq-bands'];
+                const peqBands = this._devInfo.getValue('peq-bands');
 
                 for (let i = 0; i < peqState.bands.length; i++) {
                     const src = peqState.bands[i];
@@ -380,11 +383,11 @@ export const ConfigureWindow = GObject.registerClass({
 
                 this._peqBands = peqBands.map(b => ({...b}));
 
-                this._updateGsettings('peq-bands', peqBands);
+                this._devInfo.updateDevice('peq-bands', peqBands);
             });
 
             this._peqRow.dialog.connect('band-removed', (_dialog, index) => {
-                const bands = this._settingsItems['peq-bands'];
+                const bands = this._devInfo.getValue('peq-bands');
 
                 for (let i = index; i < bands.length; i++) {
                     bands[i].gain = 0;
@@ -394,11 +397,11 @@ export const ConfigureWindow = GObject.registerClass({
 
                 this._peqBands = bands.map(b => ({...b}));
 
-                this._updateGsettings('peq-bands', bands);
+                this._devInfo.updateDevice('peq-bands', bands);
             });
 
             this._peqRow.dialog.connect('band-removed', (_dialog, index) => {
-                const peqBands = this._settingsItems['peq-bands'];
+                const peqBands = this._devInfo.getValue('peq-bands');
 
                 for (let i = index; i < peqBands.length; i++) {
                     peqBands[i].gain = 0;
@@ -408,11 +411,11 @@ export const ConfigureWindow = GObject.registerClass({
 
                 this._peqBands = peqBands.map(b => ({...b}));
 
-                this._updateGsettings('peq-bands', peqBands);
+                this._devInfo.updateDevice('peq-bands', peqBands);
             });
 
             this._peqRow.dialog.connect('preamp-changed', (_dialog, value) => {
-                this._updateGsettings('pre-gain', value);
+                this._devInfo.updateDevice('pre-gain', value);
             });
 
             eqGroup.add(this._peqRow);
@@ -439,11 +442,11 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Blend channels for natural sound'),
                 options: crossfeedOptions,
                 values: crossfeedValues,
-                initialValue: this._settingsItems['crossfeed'],
+                initialValue: this._devInfo.getValue('crossfeed'),
             });
 
             this._crossfeedDropdown.connect('notify::selected-item', () => {
-                this._updateGsettings('crossfeed', this._crossfeedDropdown.selected_item);
+                this._devInfo.updateDevice('crossfeed', this._crossfeedDropdown.selected_item);
             });
 
             eqGroup.add(this._crossfeedDropdown);
@@ -456,7 +459,7 @@ export const ConfigureWindow = GObject.registerClass({
         if (!this._peqRow?.dialog)
             return;
 
-        const peqBands = this._settingsItems['peq-bands'];
+        const peqBands = this._devInfo.getValue('peq-bands');
         if (isInit) {
             let lastUsed = -1;
 
@@ -511,7 +514,7 @@ export const ConfigureWindow = GObject.registerClass({
 
             this._peqBands = peqBands.map(b => ({...b}));
         }
-        this._peqRow.dialog.preAmpValue = this._settingsItems['pre-gain'];
+        this._peqRow.dialog.preAmpValue = this._devInfo.getValue('pre-gain');
     }
 
     _updateSoundVisibility() {
@@ -549,9 +552,9 @@ export const ConfigureWindow = GObject.registerClass({
                 title: this._modelData.earbuds ? _('In-Ear Detection') : _('On Head Detection'),
                 subtitle: _('Enable features based on wearing detection'),
             });
-            this._inEarDetectionSwitch.active = this._settingsItems['in-ear-setting'];
+            this._inEarDetectionSwitch.active = this._devInfo.getValue('in-ear-setting');
             this._inEarDetectionSwitch.connect('notify::active', () => {
-                this._updateGsettings('in-ear-setting', this._inEarDetectionSwitch.active);
+                this._devInfo.updateDevice('in-ear-setting', this._inEarDetectionSwitch.active);
                 this._updateInEarSensitivity();
             });
 
@@ -563,9 +566,9 @@ export const ConfigureWindow = GObject.registerClass({
                 title: _('Pause Media When Not Worn'),
                 subtitle: _('Playback controlled by the OEM app'),
             });
-            this._smartPauseSwitch.active = this._settingsItems['smart-pause'];
+            this._smartPauseSwitch.active = this._devInfo.getValue('smart-pause');
             this._smartPauseSwitch.connect('notify::active', () => {
-                this._updateGsettings('smart-pause', this._smartPauseSwitch.active);
+                this._devInfo.updateDevice('smart-pause', this._smartPauseSwitch.active);
             });
 
             inEarGroup.add(this._smartPauseSwitch);
@@ -576,9 +579,9 @@ export const ConfigureWindow = GObject.registerClass({
                 title: _('Answer Calls Automatically'),
                 subtitle: _('Answer calls when the earbuds are worn'),
             });
-            this._autoAnswerSwitch.active = this._settingsItems['autoanswer'];
+            this._autoAnswerSwitch.active = this._devInfo.getValue('autoanswer');
             this._autoAnswerSwitch.connect('notify::active', () => {
-                this._updateGsettings('autoanswer', this._autoAnswerSwitch.active);
+                this._devInfo.updateDevice('autoanswer', this._autoAnswerSwitch.active);
             });
 
             inEarGroup.add(this._autoAnswerSwitch);
@@ -601,11 +604,11 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Automatically power off when not worn'),
                 options,
                 values: this._modelData.autoPowerOff,
-                initialValue: this._settingsItems['auto-power'],
+                initialValue: this._devInfo.getValue('auto-power'),
             });
 
             this._autoPowerOffDropdown.connect('notify::selected-item', () => {
-                this._updateGsettings('auto-power', this._autoPowerOffDropdown.selected_item);
+                this._devInfo.updateDevice('auto-power', this._autoPowerOffDropdown.selected_item);
             });
 
             inEarGroup.add(this._autoPowerOffDropdown);
@@ -635,11 +638,12 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Automatically pause or resume playback ' +
                     'based on wearing detection.'),
                 options: inEarOptions,
-                initialValue: this._settingsItems['wear-detection-mode'],
+                initialValue: this._devInfo.getValue('wear-detection-mode'),
             });
 
             this._inEarDropdown.connect('notify::toggled-value', () => {
-                this._updateGsettings('wear-detection-mode', this._inEarDropdown.toggled_value);
+                this._devInfo.updateDevice('wear-detection-mode',
+                    this._inEarDropdown.toggled_value);
             });
 
             inEarSettingsGroup.add(this._inEarDropdown);
@@ -679,14 +683,14 @@ export const ConfigureWindow = GObject.registerClass({
                 rowSubtitle: _('Adjust your voice feedback level'),
                 range: [0, maxLevel, 1],
                 marks,
-                initialValue: this._settingsItems['side-tone'],
+                initialValue: this._devInfo.getValue('side-tone'),
                 snapOnStep: true,
             });
 
             this._sideToneSlider.compact_mode = this._isCompactMode;
 
             this._sideToneSlider.connect('notify::value', () => {
-                this._updateGsettings('side-tone', this._sideToneSlider.value);
+                this._devInfo.updateDevice('side-tone', this._sideToneSlider.value);
             });
 
             callGroup.add(this._sideToneSlider);
@@ -697,9 +701,9 @@ export const ConfigureWindow = GObject.registerClass({
                 title: _('Comfort Calls'),
                 subtitle: _('Make phone calls sound more natural'),
             });
-            this._comfortCallsSwitch.active = this._settingsItems['comfort-call'];
+            this._comfortCallsSwitch.active = this._devInfo.getValue('comfort-call');
             this._comfortCallsSwitch.connect('notify::active', () => {
-                this._updateGsettings('comfort-call', this._comfortCallsSwitch.active);
+                this._devInfo.updateDevice('comfort-call', this._comfortCallsSwitch.active);
             });
             callGroup.add(this._comfortCallsSwitch);
         }
@@ -718,9 +722,9 @@ export const ConfigureWindow = GObject.registerClass({
                 title: _('Pause Media in Transparency Mode'),
                 subtitle: _('Automatically pause media when transparency mode is enabled'),
             });
-            this._transPauseSwitch.active = this._settingsItems['trans-pause'];
+            this._transPauseSwitch.active = this._devInfo.getValue('trans-pause');
             this._transPauseSwitch.connect('notify::active', () => {
-                this._updateGsettings('trans-pause', this._transPauseSwitch.active);
+                this._devInfo.updateDevice('trans-pause', this._transPauseSwitch.active);
             });
 
             miscGroup.add(this._transPauseSwitch);
@@ -734,9 +738,9 @@ export const ConfigureWindow = GObject.registerClass({
         const devMgmtGroup = new Adw.PreferencesGroup({title: _('Connection Management')});
         this._page.add(devMgmtGroup);
 
-        const deviceInfo = this._settingsItems['dev-mgmt'];
-        const maxConnected = this._settingsItems['max-dev'];
-        const ownDevice = this._settingsItems['own-dev'];
+        const deviceInfo = this._devInfo.getValue('dev-mgmt');
+        const maxConnected = this._devInfo.getValue('max-dev');
+        const ownDevice = this._devInfo.getValue('own-dev');
 
         const deviceManagementConfig = {
             maxConnected,
@@ -751,12 +755,12 @@ export const ConfigureWindow = GObject.registerClass({
         this._dualConnSwitch = new DeviceManagementRow(this, deviceInfo,
             ownDevice, '', deviceManagementConfig);
 
-        const actionData = this._settingsItems['dev-mgmt-action'];
+        const actionData = this._devInfo.getValue('dev-mgmt-action');
         this._seq = actionData?.seq ?? 0;
 
         this._dualConnSwitch.connect('device-action', (_row, action, id) => {
             const data = {seq: this._seq ^= 1, action, id};
-            this._updateGsettings('dev-mgmt-action', data);
+            this._devInfo.updateDevice('dev-mgmt-action', data);
         });
 
         devMgmtGroup.add(this._dualConnSwitch);
