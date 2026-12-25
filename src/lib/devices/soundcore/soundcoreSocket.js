@@ -33,6 +33,7 @@ export const SoundcoreSocket = GObject.registerClass({
         this._txTimeoutId = null;
         this._buttonBytes = {};
         this._dualDevices = [];
+        this._batteryCharging = [0, 0];
         this._refreshTimeoutId = null;
 
         this.startSocket();
@@ -126,6 +127,8 @@ export const SoundcoreSocket = GObject.registerClass({
             this._scheduleInitialDualRequest(100);
         } else if (command === Rsp.DUAL_DEVICES) {
             this._handleDualDevices(body);
+        } else if (command === Rsp.BATTERY_LEVEL && body.length >= 2) {
+            this._handleBatteryLevel(body);
         } else if (command === Rsp.SOUND_MODES_CHANGED && body.length >= SOUND_MODES_LENGTH) {
             this._callbacks.updateSoundModes(decodeSoundModes(body));
         }
@@ -339,21 +342,44 @@ export const SoundcoreSocket = GObject.registerClass({
         this._send(buildPacket(command, payload));
     }
 
+    _decodeBatteryLevel(level, charging, max) {
+        if (level === 0xFF)
+            return {level: 0, status: 'disconnected'};
+
+        return {
+            level: Math.max(0, Math.min(Math.round(level * 100 / max), 100)),
+            status: charging === 1 ? 'charging' : 'discharging',
+        };
+    }
+
+    _handleBatteryLevel(body) {
+        const m = this._modelData;
+        const left = this._decodeBatteryLevel(body[0], this._batteryCharging[0],
+            m.batteryMaxLevel);
+        const right = this._decodeBatteryLevel(body[1], this._batteryCharging[1],
+            m.batteryMaxLevel);
+
+        this._callbacks.updateBatteryProps({
+            battery1Level: left.level,
+            battery1Status: left.status,
+            battery2Level: right.level,
+            battery2Status: right.status,
+            ...m.batteryCase && body.length >= 3 && {
+                battery3Level: this._decodeBatteryLevel(body[2], 0, m.caseBatteryMaxLevel).level,
+                battery3Status: 'discharging',
+            },
+        });
+    }
+
     _emitBattery(body) {
         const m = this._modelData;
         const offset = m.batteryOffset;
-        const decode = (level, charging, max) => {
-            if (level === 0xFF)
-                return {level: 0, status: 'disconnected'};
+        this._batteryCharging = [body[offset + 2], body[offset + 3]];
 
-            return {
-                level: Math.max(0, Math.min(Math.round(level * 100 / max), 100)),
-                status: charging === 1 ? 'charging' : 'discharging',
-            };
-        };
-
-        const left = decode(body[offset], body[offset + 2], m.batteryMaxLevel);
-        const right = decode(body[offset + 1], body[offset + 3], m.batteryMaxLevel);
+        const left = this._decodeBatteryLevel(body[offset], this._batteryCharging[0],
+            m.batteryMaxLevel);
+        const right = this._decodeBatteryLevel(body[offset + 1], this._batteryCharging[1],
+            m.batteryMaxLevel);
 
         this._callbacks.updateBatteryProps({
             battery1Level: left.level,
@@ -361,7 +387,8 @@ export const SoundcoreSocket = GObject.registerClass({
             battery2Level: right.level,
             battery2Status: right.status,
             ...m.batteryCase && {
-                battery3Level: decode(body[m.caseBatteryOffset], 0, m.caseBatteryMaxLevel).level,
+                battery3Level: this._decodeBatteryLevel(body[m.caseBatteryOffset], 0,
+                    m.caseBatteryMaxLevel).level,
                 battery3Status: 'discharging',
             },
         });
