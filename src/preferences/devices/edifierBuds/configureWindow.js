@@ -8,25 +8,18 @@ import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 export const ConfigureWindow = GObject.registerClass({
     GTypeName: 'BudsLink_EdifierBudsConfigureWindow',
 }, class ConfigureWindow extends Adw.Window {
-    constructor(settings, mac, devicePath, parentWindow, modal = false) {
+    constructor(devInfo, modelData) {
         super({
             default_width: 650,
             default_height: 650,
             width_request: 320,
             height_request: 100,
-            modal,
-            transient_for: parentWindow ?? null,
         });
 
-        this._settings = settings;
-        this._devicePath = devicePath;
+        this._devInfo = devInfo;
+        this._modelData = modelData;
 
-        const pathsString = this._settings.get_strv('edifier-buds-list').map(JSON.parse);
-        this._settingsItems = pathsString.find(info => info.path === devicePath);
-        if (!this._settingsItems)
-            return;
-
-        this.title = this._settingsItems.alias;
+        this.title = this._devInfo.getValue('alias');
 
         const toolViewBar = new Adw.ToolbarView();
         const headerBar = new Adw.HeaderBar();
@@ -36,23 +29,22 @@ export const ConfigureWindow = GObject.registerClass({
         toolViewBar.set_content(page);
         this.set_content(toolViewBar);
 
-        // Need to fix this, when adapting to DeviceInfo
         const iconSelector = new IconSelectorWidget({
-            hasMultiple: true,
-            initialIcon: this._settingsItems['icon'] || 'earbuds',
-            hasCase: true,
-            initialCaseIcon: this._settingsItems['case'] || 'case-normal',
-            mac,
-            fw: this._settingsItems['fw-version'] || '',
+            hasMultiple: this._modelData.batteryMultiple,
+            initialIcon: this._devInfo.getValue('icon'),
+            hasCase: this._modelData.batteryCase,
+            initialCaseIcon: this._modelData.batteryCase ? this._devInfo.getValue('case') : '',
+            mac: this._devInfo.mac,
+            fw: this._devInfo.getValue('fw-version'),
         });
 
         iconSelector.connect('notify::selected-icon', () => {
-            this._updateGsettings('icon', iconSelector.selected_icon);
+            this._devInfo.updateDevice('icon', iconSelector.selected_icon);
         });
 
-        if ('case' in this._settingsItems) {
+        if (this._devInfo.hasFeature('case')) {
             iconSelector.connect('notify::selected-case-icon', () => {
-                this._updateGsettings('case', iconSelector.selected_case_icon);
+                this._devInfo.updateDevice('case', iconSelector.selected_case_icon);
             });
         }
 
@@ -61,70 +53,65 @@ export const ConfigureWindow = GObject.registerClass({
         const settingsGroup = new Adw.PreferencesGroup({title: _('Settings')});
         page.add(settingsGroup);
 
-        if ('game-mode' in this._settingsItems) {
+        if (this._devInfo.hasFeature('game-mode')) {
             this._gameModeSwitch = new Adw.SwitchRow({
                 title: _('Game Mode'),
                 subtitle: _('Reduces latency and enhances in-game audio'),
             });
-            this._gameModeSwitch.active = this._settingsItems['game-mode'];
+            this._gameModeSwitch.active = this._devInfo.getValue('game-mode');
             this._gameModeSwitch.connect('notify::active', () => {
-                this._updateGsettings('game-mode', this._gameModeSwitch.active);
+                this._devInfo.updateDevice('game-mode', this._gameModeSwitch.active);
             });
             settingsGroup.add(this._gameModeSwitch);
         }
 
-        if ('in-ear-setting' in this._settingsItems) {
+        if (this._devInfo.hasFeature('in-ear-setting')) {
             this._inEarSwitch = new Adw.SwitchRow({
                 title: _('In-Ear Detection'),
                 subtitle: _('Enable features based on wearing detection'),
             });
-            this._inEarSwitch.active = this._settingsItems['in-ear-setting'];
+            this._inEarSwitch.active = this._devInfo.getValue('in-ear-setting');
             this._inEarSwitch.connect('notify::active', () => {
-                this._updateGsettings('in-ear-setting', this._inEarSwitch.active);
+                this._devInfo.updateDevice('in-ear-setting', this._inEarSwitch.active);
             });
             settingsGroup.add(this._inEarSwitch);
         }
 
-        const settingSignalId = this._settings.connect('changed::edifier-buds-list', () => {
-            const updatedList =
-                this._settings.get_strv('edifier-buds-list').map(JSON.parse);
-            this._settingsItems = updatedList.find(info => info.path === devicePath);
-            if (!this._settingsItems)
-                return;
+        this._devInfoSignalId = this._devInfo.connect('update-ui', (info, feature) => {
+            const value = info.getValue(feature);
 
-            this.title = this._settingsItems.alias;
+            switch (feature) {
+                case 'alias':
+                    this.title = value;
+                    break;
 
-            if (this._gameModeSwitch)
-                this._gameModeSwitch.active = this._settingsItems['game-mode'];
+                case 'game-mode':
+                    if (this._gameModeSwitch)
+                        this._gameModeSwitch.active = value;
 
-            if (this._inEarSwitch)
-                this._inEarSwitch.active = this._settingsItems['in-ear-setting'];
+                    break;
 
-            if (this._wearModeDropdown) {
-                this._wearModeDropdown.selected_item =
-                    this._settingsItems['wear-detection-mode'];
+                case 'in-ear-setting':
+                    if (this._inEarSwitch)
+                        this._inEarSwitch.active = value;
+
+                    break;
+
+                case 'wear-detection-mode':
+                    if (this._wearModeDropdown)
+                        this._wearModeDropdown.selected_item = value;
+
+                    break;
             }
         });
 
         this.connect('close-request', () => {
-            if (settingSignalId && this._settings)
-                this._settings.disconnect(settingSignalId);
-
-            this._settings = null;
+            if (this._devInfoSignalId)
+                this._devInfo?.disconnect(this._devInfoSignalId);
+            this._devInfoSignalId = null;
+            this._devInfo = null;
 
             return false;
         });
-    }
-
-    _updateGsettings(key, value) {
-        const pairedDevice = this._settings.get_strv('edifier-buds-list');
-        const existingPathIndex =
-                pairedDevice.findIndex(item => JSON.parse(item).path === this._devicePath);
-        if (existingPathIndex !== -1) {
-            const existingItem = JSON.parse(pairedDevice[existingPathIndex]);
-            existingItem[key] = value;
-            pairedDevice[existingPathIndex] = JSON.stringify(existingItem);
-            this._settings.set_strv('edifier-buds-list', pairedDevice);
-        }
     }
 });
