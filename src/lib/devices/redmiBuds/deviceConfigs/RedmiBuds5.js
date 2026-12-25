@@ -9,13 +9,6 @@ export default {
 
     batteryMutiple: true,
     batteryCase: true,
-    /*
-    eqPreset: {
-        standard: 0x00,
-        treble: 0x06,
-        base: 0x05,
-        voice: 0x01,
-    },
 
     noiseControl: {
         off: 0x00,
@@ -33,6 +26,14 @@ export default {
         regular: 0x00,
         voice: 0x01,
         ambient: 0x02,
+    },
+
+    /*
+    eqPreset: {
+        standard: 0x00,
+        treble: 0x06,
+        base: 0x05,
+        voice: 0x01,
     },
 
     lowLatencyMode: true,
