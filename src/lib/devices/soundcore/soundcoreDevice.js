@@ -78,7 +78,8 @@ export const SoundcoreDevice = GObject.registerClass({
 
         this._modelData = findModelByUuids(getBluezDeviceProxy(devicePath).UUIDs ?? []) ??
             SoundcoreConfiguration[0];
-        this._hasHearId = this._modelData.equalizer?.hasHearId !== false;
+        this._hasHearId = Boolean(this._modelData.equalizer) &&
+            this._modelData.equalizer.hasHearId !== false;
         this._equalizerModes = this._hasHearId ? EqualizerModes : ['default', 'custom'];
         this._log.info(`Model: ${this._modelData.name}`);
 
@@ -117,7 +118,7 @@ export const SoundcoreDevice = GObject.registerClass({
             modelId: m.name,
             alias: this._alias,
             icon: m.budsIcon,
-            case: m.case,
+            ...m.batteryCase && {case: m.case},
             'lFw': this._lFwVersion,
             'rFw': this._rFwVersion,
             'serial': this._serialNo,
@@ -169,6 +170,9 @@ export const SoundcoreDevice = GObject.registerClass({
         }
 
         this._settingsItems = this._readSettingsItems();
+        if (this._modelData.equalizer && this._settingsItems &&
+                !this._equalizerModes.includes(this._settingsItems['eq-mode']))
+            this._writeSettings({'eq-mode': this._equalizerModes[0]});
         this._commonIcon = this._settingsItems['icon'];
         this._caseIcon = this._settingsItems['case'];
         this._devMgmtAction = this._settingsItems['dev-mgmt-action'];
@@ -281,7 +285,7 @@ export const SoundcoreDevice = GObject.registerClass({
             this._props.toggle1Visible = true;
         }
 
-        if (this._modelData.equalizer) {
+        if (m.equalizer) {
             this._config.toggle2Title = _('Audio Effects');
             if (this._hasHearId) {
                 this._config.toggle2Button1Name = _('HearID');
@@ -311,10 +315,15 @@ export const SoundcoreDevice = GObject.registerClass({
         this._onGsettingsChanged();
     }
 
+    _normalizeEqMode(mode) {
+        return this._equalizerModes.includes(mode) ? mode : this._equalizerModes[0];
+    }
+
     _syncPanelOptions() {
         const items = this._settingsItems;
         const props = this._props;
-        props.toggle2State = this._equalizerModes.indexOf(items['eq-mode']) + 1;
+        props.toggle2State = this._equalizerModes.indexOf(
+            this._normalizeEqMode(items['eq-mode'])) + 1;
 
         this.dataHandler?.setProps(props);
     }
@@ -464,7 +473,7 @@ export const SoundcoreDevice = GObject.registerClass({
     // What the settings ask for, only the parts that matter for the selected mode
     _equalizerSettings(items) {
         const settings = {
-            mode: items['eq-mode'],
+            mode: this._normalizeEqMode(items['eq-mode']),
             ...this._hasHearId && {hearCustomBands: items['hearid-custom']},
         };
         if (settings.mode === 'default')

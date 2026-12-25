@@ -7,6 +7,7 @@ export default {
     batteryDual: true,
     batteryCase: false,
     batteryMaxLevel: 10,
+    batteryPushUpdates: true,
     ambientSoundControl: true,
     noiseCancellingSubModes: true,
     environmentDetection: false,
@@ -54,5 +55,4 @@ export default {
 
     albumArtIcon: 'earbuds-stem',
     budsIcon: 'earbuds-stem',
-    case: 'case-oval-short',
 };

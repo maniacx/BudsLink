@@ -11,7 +11,7 @@ import {DeviceManagementRow} from './../../widgets/deviceMgmtRowWidget.js';
 import {SliderRowWidget} from './../../widgets/sliderRowWidget.js';
 import {CheckBoxesRowWidget} from './../../widgets/checkBoxesRowWidget.js';
 import {
-    SoundcoreConfiguration, AmbientMode, NcMode, TransparencyMode, TransportMode,
+    SoundcoreConfiguration, AmbientMode, NcMode, TransparencyMode, TransportMode, SceneMode,
     TouchActionCustom, EqPresets
 } from '../../../lib/devices/soundcore/soundcoreConfig.js';
 
@@ -115,7 +115,8 @@ export const ConfigureWindow = GObject.registerClass({
                 row.value = this._settingsItems[key];
 
             if (this._eqDropdown) {
-                this._eqDropdown.selected_item = this._settingsItems['eq-mode'];
+                this._eqDropdown.selected_item = this._normalizeEqMode(
+                    this._settingsItems['eq-mode']);
                 this._presetRow.selected_item = this._settingsItems['eq-preset'];
                 this._eq?.setValues(this._settingsItems['eq-custom']);
                 if (this._hearTypeRow) {
@@ -172,7 +173,7 @@ export const ConfigureWindow = GObject.registerClass({
         if (isMultiScene) {
             this._addDropdown(ambientGroup, 'transport-mode', _('Scene'), '',
                 [_('Transport'), _('Outdoor'), _('Indoor')],
-                [0, 1, 2]);
+                [SceneMode.TRANSPORT, SceneMode.OUTDOOR, SceneMode.INDOOR]);
         } else {
             this._addDropdown(ambientGroup, 'transport-mode', _('Transportation'), '',
                 [_('Plane'), _('Train'), _('Bus'), _('Car')],
@@ -378,14 +379,15 @@ export const ConfigureWindow = GObject.registerClass({
         this._addSwitch(group, 'surround-sound', _('Spatial Audio'), '');
 
         const hasHearId = eqInfo.hasHearId !== false;
+        this._eqModes = hasHearId ? ['hearid', 'default', 'custom'] : ['default', 'custom'];
         this._eqDropdown = new DropDownRowWidget({
             title: _('Mode'),
             subtitle: _('Change the sound signature'),
             options: hasHearId
                 ? [_('HearID Sound'), _('Default'), _('Custom Equalizer')]
                 : [_('Default'), _('Custom Equalizer')],
-            values: hasHearId ? ['hearid', 'default', 'custom'] : ['default', 'custom'],
-            initialValue: this._settingsItems['eq-mode'],
+            values: this._eqModes,
+            initialValue: this._normalizeEqMode(this._settingsItems['eq-mode']),
             hasButton: true,
             buttonIcon: 'bbm-eq-symbolic',
             buttonTooltip: _('Custom Equalizer'),
@@ -600,9 +602,14 @@ export const ConfigureWindow = GObject.registerClass({
         });
     }
 
+    _normalizeEqMode(mode) {
+        const modes = this._eqModes ?? ['default', 'custom'];
+        return modes.includes(mode) ? mode : modes[0];
+    }
+
     // Only the rows that belong to the selected sound effect are shown
     _updateEqualizerRows() {
-        const mode = this._settingsItems['eq-mode'];
+        const mode = this._normalizeEqMode(this._settingsItems['eq-mode']);
         this._profileRow.visible = mode === 'custom';
         this._saveProfileRow.visible = mode === 'custom';
         this._refreshProfileRow();

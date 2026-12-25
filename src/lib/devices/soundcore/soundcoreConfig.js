@@ -73,6 +73,12 @@ export const TransportMode = {
     CAR: 3,
 };
 
+export const SceneMode = {
+    TRANSPORT: 0,
+    OUTDOOR: 1,
+    INDOOR: 2,
+};
+
 export function checksum(bytes) {
     return bytes.reduce((sum, b) => sum + b, 0) & 0xFF;
 }
@@ -237,6 +243,9 @@ export const EQ_BLOCK_LENGTH = 71;
 export const COMPACT_EQ_BLOCK_LENGTH = 12;
 
 export function decodeCompactEqualizer(block) {
+    if (!block || block.length < COMPACT_EQ_BLOCK_LENGTH)
+        return null;
+
     const bytes = block.slice(2, 2 + EQ_BANDS);
     const channel = bytes[0] === EQ_ABSENT ? null : bytes;
     return {
@@ -255,14 +264,14 @@ export function decodeCompactEqualizer(block) {
 export function encodeCompactEqualizer(eq) {
     const channel = eq.eq[0];
     const preset = EqPresets.find(p => p.id === eq.presetId);
-    const rawTenths = channel
-        ? channelToTenths(channel)
+    const rawTenths = channel && channel.length >= EQ_BANDS
+        ? channelToTenths(channel.slice(0, EQ_BANDS))
         : [...(preset?.bands ?? EQ_UNUSED_BANDS.slice(0, 8)), ...EQ_UNUSED_BANDS.slice(8)];
     const rawBytes = bandsToBytes(rawTenths);
     rawBytes[EQ_BANDS - 1] = 0;
     const drcBytes = bandsToBytes(applyDrc(rawTenths));
     drcBytes[EQ_BANDS - 1] = 0;
-    return [eq.presetId & 0xFF, eq.presetId >> 8, ...rawBytes, ...drcBytes];
+    return [eq.presetId & 0xFF, eq.presetId >> 8 & 0xFF, ...rawBytes, ...drcBytes];
 }
 
 export function decodeEqualizer(block) {
@@ -431,8 +440,9 @@ export function equalizerForMode(eq, settings) {
         next.hearEnabled = false;
         next.presetId = EqPreset.CUSTOM;
         const tenths = settings.customBands.map(v => Math.round(v * 10));
-        next.eq = eq.eq.map(channel =>
-            withBands(channel, tenths) ?? [...toBytes(tenths), ...bandsToBytes(EQ_UNUSED_BANDS.slice(8))]);
+        next.eq = eq.eq.map((channel, i) =>
+            withBands(channel, tenths) ??
+            (i === 0 ? [...toBytes(tenths), ...bandsToBytes(EQ_UNUSED_BANDS.slice(8))] : null));
     }
     return next;
 }

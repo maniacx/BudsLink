@@ -34,6 +34,9 @@ export const SoundcoreSocket = GObject.registerClass({
         this._buttonBytes = {};
         this._dualDevices = [];
         this._batteryCharging = [0, 0];
+        this._hasInitialState = false;
+        this._lastDisconnected = [null, null];
+        this._pendingStateRefresh = false;
         this._refreshTimeoutId = null;
 
         this.startSocket();
@@ -127,7 +130,8 @@ export const SoundcoreSocket = GObject.registerClass({
             this._scheduleInitialDualRequest(100);
         } else if (command === Rsp.DUAL_DEVICES) {
             this._handleDualDevices(body);
-        } else if (command === Rsp.BATTERY_LEVEL && body.length >= 2) {
+        } else if (command === Rsp.BATTERY_LEVEL && body.length >= 2 &&
+                this._modelData.batteryPushUpdates) {
             this._handleBatteryLevel(body);
         } else if (command === Rsp.SOUND_MODES_CHANGED && body.length >= SOUND_MODES_LENGTH) {
             this._callbacks.updateSoundModes(decodeSoundModes(body));
@@ -145,6 +149,8 @@ export const SoundcoreSocket = GObject.registerClass({
             GLib.source_remove(this._initialRequestTimeoutId);
             this._initialRequestTimeoutId = null;
         }
+        this._hasInitialState = true;
+        this._pendingStateRefresh = false;
 
         this._emitBattery(body);
 
@@ -282,7 +288,7 @@ export const SoundcoreSocket = GObject.registerClass({
     _emitTouchControls(body) {
         const m = this._modelData;
         const stride = m.buttons?.stride ?? 2;
-        const valueOffset = stride === 1 ? 0 : 1;
+        const valueOffset = m.buttons?.valueOffset ?? stride - 1;
 
         m.buttons?.order.forEach((name, index) => {
             const byte = body[m.buttons.offset + index * stride + valueOffset];
@@ -324,7 +330,13 @@ export const SoundcoreSocket = GObject.registerClass({
 
         const len = m.equalizer.compact ? COMPACT_EQ_BLOCK_LENGTH : EQ_BLOCK_LENGTH;
         const block = body.slice(m.equalizer.offset, m.equalizer.offset + len);
+        if (block.length !== len) {
+            this._log.info(`Unexpected equalizer block length ${block.length}`);
+            return;
+        }
         const eq = m.equalizer.compact ? decodeCompactEqualizer(block) : decodeEqualizer(block);
+        if (!eq)
+            return;
         this._equalizer = eq;
         this._callbacks.updateEqualizer(equalizerInfo(eq, m.equalizer.freqs.length));
     }
@@ -358,38 +370,52 @@ export const SoundcoreSocket = GObject.registerClass({
             m.batteryMaxLevel);
         const right = this._decodeBatteryLevel(body[1], this._batteryCharging[1],
             m.batteryMaxLevel);
+        const disconnected = [body[0] === 0xFF, body[1] === 0xFF];
+        const transition = this._lastDisconnected.some((prev, i) =>
+            prev !== null && prev !== disconnected[i]);
+        this._lastDisconnected = disconnected;
+
+        const caseBattery = m.batteryCase && body.length >= 3
+            ? this._decodeBatteryLevel(body[2], 0, m.caseBatteryMaxLevel) : null;
 
         this._callbacks.updateBatteryProps({
             battery1Level: left.level,
             battery1Status: left.status,
             battery2Level: right.level,
             battery2Status: right.status,
-            ...m.batteryCase && body.length >= 3 && {
-                battery3Level: this._decodeBatteryLevel(body[2], 0, m.caseBatteryMaxLevel).level,
-                battery3Status: 'discharging',
+            ...caseBattery && {
+                battery3Level: caseBattery.level,
+                battery3Status: caseBattery.status,
             },
         });
+
+        if ((!this._hasInitialState || transition) && !this._pendingStateRefresh) {
+            this._pendingStateRefresh = true;
+            this.requestState();
+        }
     }
 
     _emitBattery(body) {
         const m = this._modelData;
         const offset = m.batteryOffset;
         this._batteryCharging = [body[offset + 2], body[offset + 3]];
+        this._lastDisconnected = [body[offset] === 0xFF, body[offset + 1] === 0xFF];
 
         const left = this._decodeBatteryLevel(body[offset], this._batteryCharging[0],
             m.batteryMaxLevel);
         const right = this._decodeBatteryLevel(body[offset + 1], this._batteryCharging[1],
             m.batteryMaxLevel);
+        const caseBattery = m.batteryCase
+            ? this._decodeBatteryLevel(body[m.caseBatteryOffset], 0, m.caseBatteryMaxLevel) : null;
 
         this._callbacks.updateBatteryProps({
             battery1Level: left.level,
             battery1Status: left.status,
             battery2Level: right.level,
             battery2Status: right.status,
-            ...m.batteryCase && {
-                battery3Level: this._decodeBatteryLevel(body[m.caseBatteryOffset], 0,
-                    m.caseBatteryMaxLevel).level,
-                battery3Status: 'discharging',
+            ...caseBattery && {
+                battery3Level: caseBattery.level,
+                battery3Status: caseBattery.status,
             },
         });
     }
