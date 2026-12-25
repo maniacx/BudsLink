@@ -3,10 +3,8 @@ import GObject from 'gi://GObject';
 import {gettext as _} from 'gettext';
 
 import {createLogger, getDeviceIdentifier, hexBytes} from '../logger.js';
-import {
-    buds2to1BatteryLevel, validateProperties, launchConfigureWindow, SppUUidType, SppUUid,
-    isArrayEqual
-} from '../deviceUtils.js';
+import {buds2to1BatteryLevel, SppUUidType, SppUUid} from '../deviceUtils.js';
+import {DeviceInfo} from '../../deviceInfo.js';
 import {createConfig, createProperties, DataHandler} from '../../dataHandler.js';
 import {getBluezDeviceProxy} from '../../bluezDeviceProxy.js';
 import {CambridgeBudsSocket} from './cambridgeBudsSocket.js';
@@ -14,6 +12,8 @@ import {
     CambridgeBudsModelList, NoiseControl, VoicePrompt, Gesture, Touchpad, TouchActions,
     gestureEntriesToAction, applyTouchAction
 } from './cambridgeBudsConfig.js';
+
+import {ConfigureWindow} from '../../../preferences/devices/cambridgeBuds/configureWindow.js';
 
 export const DeviceTypeCambridgeBuds = 'cambridgeBuds';
 
@@ -85,10 +85,10 @@ export const CambridgeBudsDevice = GObject.registerClass({
         this._eqInitialized = false;
 
         const name = getBluezDeviceProxy(devicePath).Name;
-        this._modelData = findModel(name) ?? findModel(alias) ?? CambridgeBudsModelList[0];
-        this._log.info(`Model: ${this._modelData.name}`);
+        this._modelData = findModel(name);
+        this._log.info(`Configuration: ${JSON.stringify(this._modelData, null, 2)}`);
 
-        this._initSettings();
+        this._initializeDeviceInfo();
         this._updateIcons();
         this._setupNoiseControlConfig();
 
@@ -109,168 +109,89 @@ export const CambridgeBudsDevice = GObject.registerClass({
             this._callbacks, this._modelData);
     }
 
-    _initSettings() {
+    _initializeDeviceInfo() {
         const m = this._modelData;
-        this._commonIcon = m.budsIcon;
-        this._caseIcon = m.case;
 
-        const defaults = {
-            path: this._devicePath,
-            modelId: m.name,
-            alias: this._alias,
-            icon: this._commonIcon,
-            'fw-version': this._fwVersion,
-            ...m.batteryCase && {'case': this._caseIcon},
-            ...m.eq?.presets && {'eq-preset': 'flat'},
-            ...m.eq?.custom && {
-                'eq-custom':
-                    new Array(this._modelData.eq.bands).fill(0),
-            },
-            ...m.ldac && {ldac: false},
-            ...m.autoPowerOff && {'auto-power-off': 60},
-            ...m.voicePrompts && {'voice-prompt': VoicePrompt.ENGLISH},
-        };
+        const features = [
+            {key: 'alias', default: this._alias, persist: true},
+            {key: 'icon', default: m.budsIcon, persist: true},
+            {key: 'fw-version', default: '', persist: true},
+        ];
+
+        if (m.batteryCase)
+            features.push({key: 'case', default: m.case, persist: true});
+
+        if (m.eq?.presets)
+            features.push({key: 'eq-preset', default: 'flat', persist: true});
+
+        if (m.eq?.custom) {
+            const def = new Array(m.eq.bands).fill(0);
+            features.push({key: 'eq-custom', default: def, persist: true});
+        }
+
+        if (m.ldac)
+            features.push({key: 'ldac', default: false, persist: true});
+
+        if (m.autoPowerOff)
+            features.push({key: 'auto-power-off', default: 60, persist: true});
+
+        if (m.voicePrompts)
+            features.push({key: 'voice-prompt', default: VoicePrompt.ENGLISH, persist: true});
+
         for (const {key, flag} of ToggleKeys) {
             if (m[flag])
-                defaults[key] = false;
+                features.push({key, default: false, persist: true});
         }
+
         if (m.touchControls) {
             for (const {key} of GestureKeys)
-                defaults[key] = 'none';
-        }
-        this._defaultsDeviceSettings = defaults;
-
-        const devicesList = this._settings.get_strv(SettingsKey).map(JSON.parse);
-        if (!devicesList.some(d => d.path === this._devicePath)) {
-            devicesList.push(defaults);
-            this._settings.set_strv(SettingsKey, devicesList.map(JSON.stringify));
-        } else {
-            validateProperties(this._settings, SettingsKey, devicesList, defaults,
-                this._devicePath);
+                features.push({key, default: 'none', persist: true});
         }
 
-        this._settingsItems = this._readSettingsItems();
-        this._commonIcon = this._settingsItems['icon'];
-        this._caseIcon = this._settingsItems['case'] ?? this._caseIcon;
+        this._devInfo = new DeviceInfo({
+            settings: this._settings,
+            settingsKey: SettingsKey,
+            devicePath: this._devicePath,
+            features,
+        });
 
-        this._settingsHandlerId = this._settings.connect(`changed::${SettingsKey}`, () => {
-            if (!this._ignoreGsettingsChange)
-                this._onGsettingsChanged();
+        const featureCallbacks = {
+            'icon': () => this._updateIcons(),
+            'case': () => this._updateIcons(),
+            'eq-preset': () => this._setEqPreset(),
+            'eq-custom': () => this._setEqCustom(),
+            'ldac': () => this._setLdac(),
+            'auto-power-off': () => this._setAutoPowerOff(),
+            'voice-prompt': () => this._setVoicePrompt(),
+            ...Object.fromEntries(ToggleKeys.map(({key}) => [
+                key, () => this._setToggle(key),
+            ])),
+
+            ...Object.fromEntries(GestureKeys.map(({key, gesture, touchpad}) => [
+                key, () => this._setGesture(gesture, touchpad, key),
+            ])),
+        };
+
+        this._devInfoSignalId = this._devInfo.connect('update-device', (info, feature) => {
+            featureCallbacks[feature]?.();
         });
     }
 
-    _readSettingsItems() {
-        const devicesList = this._settings.get_strv(SettingsKey).map(JSON.parse);
-        return devicesList.find(d => d.path === this._devicePath) ?? null;
-    }
-
-    _writeSetting(key, value) {
-        if (!this._settingsItems || this._settingsItems[key] === value)
-            return;
-
-        this._settingsItems[key] = value;
-        this._ignoreGsettingsChange = true;
-        const devicesList = this._settings.get_strv(SettingsKey).map(JSON.parse);
-        const index = devicesList.findIndex(d => d.path === this._devicePath);
-        if (index !== -1) {
-            devicesList[index] = this._settingsItems;
-            this._settings.set_strv(SettingsKey, devicesList.map(JSON.stringify));
-        }
-        this._ignoreGsettingsChange = false;
-    }
-
-    _onGsettingsChanged() {
-        const items = this._readSettingsItems();
-        if (!items)
-            return;
-        this._settingsItems = items;
-
-        if (items['icon'] !== this._commonIcon ||
-                'case' in items && items['case'] !== this._caseIcon) {
-            this._commonIcon = items['icon'];
-            this._caseIcon = items['case'] ?? this._caseIcon;
-            this._updateIcons();
-        }
-
-        for (const {key} of ToggleKeys) {
-            if (key in items && this._state[key] !== undefined && items[key] !== this._state[key]) {
-                this._state[key] = items[key];
-                this._socket?.setToggle(key, items[key]);
-            }
-        }
-
-        for (const {key, gesture, touchpad} of GestureKeys) {
-            const action = items[key];
-            if (!(key in items) || this._state[key] === undefined || action === this._state[key] ||
-                    !(action in TouchActions) || !this._gestureEntries[gesture])
-                continue;
-
-            this._state[key] = action;
-            this._gestureEntries[gesture] =
-                applyTouchAction(this._gestureEntries[gesture], touchpad, action);
-            this._socket?.setGesture(gesture, this._gestureEntries[gesture]);
-        }
-
-        if ('eq-preset' in items && this._state['eq-preset'] !== undefined &&
-                items['eq-preset'] !== this._state['eq-preset']) {
-            const gains = this._modelData.eq?.presets?.[items['eq-preset']];
-            if (gains) {
-                this._state['eq-preset'] = items['eq-preset'];
-                this._state['eq-custom'] = gains;
-                this._socket?.setEqGains(gains);
-            } else if (items['eq-preset'] === 'custom' && this._modelData.eq?.custom) {
-                this._state['eq-preset'] = 'custom';
-            }
-        }
-
-        if ('eq-custom' in items && this._state['eq-custom'] !== undefined &&
-                !isArrayEqual(items['eq-custom'], this._state['eq-custom'])) {
-            const gains = items['eq-custom'];
-            this._state['eq-custom'] = items['eq-custom'];
-            this._socket?.setEqGains(gains);
-        }
-
-        if ('ldac' in items && this._state['ldac'] !== undefined &&
-                items['ldac'] !== this._state['ldac']) {
-            this._state['ldac'] = items['ldac'];
-            this._socket?.setLdac(items['ldac']);
-        }
-
-        if ('auto-power-off' in items && this._state['auto-power-off'] !== undefined &&
-                items['auto-power-off'] !== this._state['auto-power-off']) {
-            this._state['auto-power-off'] = items['auto-power-off'];
-            this._socket?.setAutoPowerOff(items['auto-power-off']);
-        }
-
-        if ('voice-prompt' in items && this._state['voice-prompt'] !== undefined &&
-                items['voice-prompt'] !== this._state['voice-prompt']) {
-            this._state['voice-prompt'] = items['voice-prompt'];
-            this._socket?.setVoicePrompt(items['voice-prompt']);
-        }
-    }
-
-    _reportState(key, value) {
-        if (!(key in this._defaultsDeviceSettings))
-            return;
-
-        this._state[key] = value;
-        this._writeSetting(key, value);
-    }
-
     _updateIcons() {
-        this._config.commonIcon = this._commonIcon;
-        this._config.albumArtIcon = this._commonIcon;
+        const commonIcon = this._devInfo.getValue('icon');
+        this._config.commonIcon = commonIcon;
+        this._config.albumArtIcon = commonIcon;
         this._config.battery1ShowOnDisconnect = true;
         this._config.showSettingsButton = true;
 
         if (this._modelData.batteryMultiple) {
-            this._config.battery1Icon = `${this._commonIcon}-left`;
-            this._config.battery2Icon = `${this._commonIcon}-right`;
+            this._config.battery1Icon = `${commonIcon}-left`;
+            this._config.battery2Icon = `${commonIcon}-right`;
             this._config.battery2ShowOnDisconnect = true;
             if (this._modelData.batteryCase)
-                this._config.battery3Icon = this._caseIcon;
+                this._config.battery3Icon = this._devInfo.getValue('case');
         } else {
-            this._config.battery1Icon = this._commonIcon;
+            this._config.battery1Icon = commonIcon;
         }
 
         this.dataHandler?.setConfig(this._config);
@@ -310,7 +231,7 @@ export const CambridgeBudsDevice = GObject.registerClass({
                 this._toggle1ButtonClicked(value);
 
             if (command === 'settingsButtonClicked')
-                launchConfigureWindow(this._devicePath, DeviceTypeCambridgeBuds);
+                this._settingsButtonClicked();
         });
     }
 
@@ -337,7 +258,7 @@ export const CambridgeBudsDevice = GObject.registerClass({
 
     updateFirmware(version) {
         this._fwVersion = version;
-        this._writeSetting('fw-version', version);
+        this._devInfo.updateUI('fw-version', version);
     }
 
     updateBatteryProps(props) {
@@ -371,19 +292,41 @@ export const CambridgeBudsDevice = GObject.registerClass({
     }
 
     updateToggle(key, enabled) {
-        this._reportState(key, enabled);
+        this._devInfo.updateUI(key, enabled);
+    }
+
+    _setToggle(key) {
+        this._socket?.setToggle(key, this._devInfo.getValue(key));
     }
 
     updateVoicePrompt(value) {
-        this._reportState('voice-prompt', value);
+        this._devInfo.updateUI('voice-prompt', value);
+    }
+
+    _setVoicePrompt() {
+        this._socket?.setVoicePrompt(
+            this._devInfo.getValue('voice-prompt')
+        );
     }
 
     updateAutoPowerOff(minutes) {
-        this._reportState('auto-power-off', minutes);
+        this._devInfo.updateUI('auto-power-off', minutes);
+    }
+
+    _setAutoPowerOff() {
+        this._socket?.setAutoPowerOff(
+            this._devInfo.getValue('auto-power-off')
+        );
     }
 
     updateLdac(enabled) {
-        this._reportState('ldac', enabled);
+        this._devInfo.updateUI('ldac', enabled);
+    }
+
+    _setLdac() {
+        this._socket?.setLdac(
+            this._devInfo.getValue('ldac')
+        );
     }
 
     updateEqGains(gains) {
@@ -391,32 +334,79 @@ export const CambridgeBudsDevice = GObject.registerClass({
             this._eqInitialized = true;
             const presetId = Object.entries(this._modelData.eq?.presets ?? {}).find(([, preset]) =>
                 preset.length === gains.length &&
-                preset.every((g, i) => g === gains[i]))?.[0] ?? 'custom';
+            preset.every((g, i) => g === gains[i]))?.[0] ?? 'custom';
 
-            this._reportState('eq-preset', presetId);
+            if (this._modelData.eq?.presets)
+                this._devInfo.updateUI('eq-preset', presetId);
         }
 
-        this._reportState('eq-custom', gains);
+        if (this._modelData.eq?.custom)
+            this._devInfo.updateUI('eq-custom', gains);
+    }
+
+    _setEqPreset() {
+        const preset = this._devInfo.getValue('eq-preset');
+        const gains = this._modelData.eq?.presets?.[preset];
+
+        if (gains)
+            this._socket?.setEqGains(gains);
+    }
+
+    _setEqCustom() {
+        this._socket?.setEqGains(
+            this._devInfo.getValue('eq-custom')
+        );
     }
 
     updateGesture(gesture, entries) {
         this._gestureEntries[gesture] = entries;
+
         for (const {key, touchpad} of GestureKeys.filter(g => g.gesture === gesture))
-            this._reportState(key, gestureEntriesToAction(entries, touchpad));
+            this._devInfo.updateUI(key, gestureEntriesToAction(entries, touchpad));
+    }
+
+    _setGesture(gesture, touchpad, key) {
+        const action = this._devInfo.getValue(key);
+
+        if (!(action in TouchActions) || !this._gestureEntries[gesture])
+            return;
+
+        this._gestureEntries[gesture] = applyTouchAction(
+            this._gestureEntries[gesture], touchpad, action
+        );
+
+        this._socket?.setGesture(gesture, this._gestureEntries[gesture]);
+    }
+
+    _settingsButtonClicked() {
+        if (this._configureWindow) {
+            this._configureWindow.present();
+        } else {
+            this._configureWindow = new ConfigureWindow(this._devInfo, this._modelData);
+            this._configureWindow.connect('close-request', () => {
+                this._configureWindow = null;
+            });
+            this._configureWindow.present();
+        }
     }
 
     destroy() {
+        this._configureWindow?.close();
+        this._configureWindow = null;
+
         this._socket?.destroy();
         this._socket = null;
+
+        if (this._devInfoSignalId)
+            this._devInfo?.disconnect(this._devInfoSignalId);
+        this._devInfoSignalId = null;
+        this._devInfo = null;
 
         if (this._dataHandlerId)
             this.dataHandler?.disconnect(this._dataHandlerId);
         this._dataHandlerId = null;
         this.dataHandler = null;
 
-        if (this._settingsHandlerId)
-            this._settings?.disconnect(this._settingsHandlerId);
-        this._settingsHandlerId = null;
         this._settings = null;
     }
 });

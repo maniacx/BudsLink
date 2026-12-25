@@ -7,40 +7,26 @@ import {IconSelectorWidget} from './../../widgets/iconSelectorWidget.js';
 import {DropDownRowWidget} from './../../widgets/dropDownRowWidget.js';
 import {EqualizerWidget} from './../../widgets/equalizerWidget.js';
 import {
-    VoicePrompt, TouchActionCustom, CambridgeBudsModelList
+    VoicePrompt, TouchActionCustom
 } from '../../../lib/devices/cambridgeBuds/cambridgeBudsConfig.js';
-
-const SettingsKey = 'cambridge-buds-list';
 
 export const ConfigureWindow = GObject.registerClass({
     GTypeName: 'BudsLink_CambridgeBudsConfigureWindow',
 }, class ConfigureWindow extends Adw.Window {
-    constructor(settings, mac, devicePath, parentWindow, modal = false) {
+    constructor(devInfo, modelData) {
         super({
             default_width: 650,
             default_height: 700,
             width_request: 320,
             height_request: 100,
-            modal,
-            transient_for: parentWindow ?? null,
         });
 
-        this._settings = settings;
-        this._devicePath = devicePath;
+        this._devInfo = devInfo;
+        this._modelData = modelData;
         this._switches = {};
         this._dropdowns = {};
 
-        this._settingsItems = this._readSettingsItems();
-        if (!this._settingsItems)
-            return;
-
-        this._modelData = CambridgeBudsModelList.find(m =>
-            m.name === this._settingsItems.modelId) ?? null;
-
-        if (!this._modelData)
-            return;
-
-        this.title = this._settingsItems.alias;
+        this.title = this._devInfo.getValue('alias');
 
         const toolViewBar = new Adw.ToolbarView();
         const headerBar = new Adw.HeaderBar();
@@ -52,20 +38,20 @@ export const ConfigureWindow = GObject.registerClass({
 
         const iconSelector = new IconSelectorWidget({
             hasMultiple: this._modelData.batteryMultiple,
-            initialIcon: this._settingsItems['icon'] || 'earbuds',
+            initialIcon: this._devInfo.getValue('icon'),
             hasCase: this._modelData.batteryCase,
-            initialCaseIcon: this._modelData.batteryCase ? this._settingsItems['case'] : '',
-            mac,
-            fw: this._settingsItems['fw-version'] || '',
+            initialCaseIcon: this._modelData.batteryCase ? this._devInfo.getValue('case') : '',
+            mac: this._devInfo.mac,
+            fw: this._devInfo.getValue('fw-version'),
         });
 
         iconSelector.connect('notify::selected-icon', () => {
-            this._updateGsettings('icon', iconSelector.selected_icon);
+            this._devInfo.updateDevice('icon', iconSelector.selected_icon);
         });
 
-        if ('case' in this._settingsItems) {
+        if (this._modelData.batteryCase) {
             iconSelector.connect('notify::selected-case-icon', () => {
-                this._updateGsettings('case', iconSelector.selected_case_icon);
+                this._devInfo.updateDevice('case', iconSelector.selected_case_icon);
             });
         }
 
@@ -74,7 +60,7 @@ export const ConfigureWindow = GObject.registerClass({
         const soundGroup = new Adw.PreferencesGroup({title: _('Sound Settings')});
         page.add(soundGroup);
 
-        if ('eq-preset' in this._settingsItems) {
+        if (this._devInfo.hasFeature('eq-preset')) {
             this._eqPresetLabels = {
                 flat: _('Flat'),
                 blues: _('Blues'),
@@ -105,7 +91,7 @@ export const ConfigureWindow = GObject.registerClass({
                 subtitle: _('Change the sound signature'),
                 options,
                 values,
-                initialValue: this._settingsItems['eq-preset'],
+                initialValue: this._devInfo.getValue('eq-preset'),
                 ...customEqButton,
             });
 
@@ -128,7 +114,7 @@ export const ConfigureWindow = GObject.registerClass({
 
                 const range = this._modelData.eq.range;
 
-                const initialValues = this._settingsItems['eq-custom'];
+                const initialValues = this._devInfo.getValue('eq-custom');
 
                 this._eq = new EqualizerWidget({
                     freqs,
@@ -142,7 +128,7 @@ export const ConfigureWindow = GObject.registerClass({
 
                 this._eq.connect('eq-changed', (_w, arr) => {
                     this._eqDropdown.selected_item = 'custom';
-                    this._updateGsettings('eq-custom', arr);
+                    this._devInfo.updateDevice('eq-custom', arr);
                 });
 
                 this._eqDropdown.connect('button-clicked', () => {
@@ -152,17 +138,17 @@ export const ConfigureWindow = GObject.registerClass({
 
             this._eqDropdown.connect('notify::selected-item', () => {
                 const preset = this._eqDropdown.selected_item;
-                if (preset === undefined || preset === this._settingsItems['eq-preset'])
+                if (preset === undefined || preset === this._devInfo.getValue('eq-preset'))
                     return;
 
-                this._updateGsettings('eq-preset', preset);
+                this._devInfo.updateDevice('eq-preset', preset);
 
                 if (preset === 'custom')
                     return;
 
                 const eqValues = this._modelData.eq?.presets?.[preset];
                 if (eqValues && this._eq) {
-                    this._updateGsettings('eq-custom', eqValues);
+                    this._devInfo.updateDevice('eq-custom', eqValues);
                     this._eq.setValues(eqValues);
                 }
             });
@@ -220,7 +206,7 @@ export const ConfigureWindow = GObject.registerClass({
         ];
 
         for (const [side, title] of [['left', _('Left Earbud')], ['right', _('Right Earbud')]]) {
-            if (!(`gesture-single-${side}` in this._settingsItems))
+            if (this._devInfo.getValue(`gesture-single-${side}`) === undefined)
                 continue;
 
             const group = new Adw.PreferencesGroup({
@@ -235,55 +221,63 @@ export const ConfigureWindow = GObject.registerClass({
             }
         }
 
-        const settingSignalId = this._settings.connect(`changed::${SettingsKey}`, () => {
-            this._settingsItems = this._readSettingsItems();
-            if (!this._settingsItems)
-                return;
+        this._devInfoSignalId = this._devInfo.connect('update-ui', (info, feature) => {
+            const value = info.getValue(feature);
 
-            this.title = this._settingsItems.alias;
+            switch (feature) {
+                case 'alias':
+                    this.title = value;
+                    break;
 
-            for (const [key, row] of Object.entries(this._switches))
-                row.active = this._settingsItems[key];
+                case 'eq-preset':
+                    if (this._eqDropdown)
+                        this._eqDropdown.selected_item = value;
+                    break;
 
-            for (const [key, row] of Object.entries(this._dropdowns))
-                row.selected_item = this._settingsItems[key];
+                case 'eq-custom':
+                    if (this._eq)
+                        this._eq.setValues(value);
+                    break;
 
-            if (this._eqDropdown)
-                this._eqDropdown.selected_item = this._settingsItems['eq-preset'];
+                default:
+                    if (this._switches[feature])
+                        this._switches[feature].active = value;
 
-            if (this._eq && this._settingsItems['eq-custom'])
-                this._eq.setValues(this._settingsItems['eq-custom']);
+                    if (this._dropdowns[feature])
+                        this._dropdowns[feature].selected_item = value;
+                    break;
+            }
         });
 
         this.connect('close-request', () => {
             this._eq?.destroy();
             this._eq = null;
 
-            if (settingSignalId && this._settings)
-                this._settings.disconnect(settingSignalId);
-
-            this._settings = null;
+            if (this._devInfoSignalId)
+                this._devInfo?.disconnect(this._devInfoSignalId);
+            this._devInfoSignalId = null;
+            this._devInfo = null;
 
             return false;
         });
     }
 
     _addSwitch(group, key, title, subtitle) {
-        if (!(key in this._settingsItems))
+        if (!this._devInfo.hasFeature(key))
             return;
 
         const row = new Adw.SwitchRow({title, subtitle});
-        row.active = this._settingsItems[key];
+        row.active = this._devInfo.getValue(key);
         row.connect('notify::active', () => {
-            if (this._settingsItems[key] !== row.active)
-                this._updateGsettings(key, row.active);
+            if (this._devInfo.getValue(key) !== row.active)
+                this._devInfo.updateDevice(key, row.active);
         });
         group.add(row);
         this._switches[key] = row;
     }
 
     _addDropdown(group, key, title, subtitle, options, values) {
-        if (!(key in this._settingsItems))
+        if (!this._devInfo.hasFeature(key))
             return;
 
         const row = new DropDownRowWidget({
@@ -291,32 +285,15 @@ export const ConfigureWindow = GObject.registerClass({
             subtitle,
             options,
             values,
-            initialValue: this._settingsItems[key],
+            initialValue: this._devInfo.getValue(key),
         });
         row.connect('notify::selected-item', () => {
             const value = row.selected_item;
             if (value !== undefined && value !== TouchActionCustom &&
-                    value !== this._settingsItems[key])
-                this._updateGsettings(key, value);
+                    value !== this._devInfo.getValue(key))
+                this._devInfo.updateDevice(key, value);
         });
         group.add(row);
         this._dropdowns[key] = row;
-    }
-
-    _readSettingsItems() {
-        const list = this._settings.get_strv(SettingsKey).map(JSON.parse);
-        return list.find(info => info.path === this._devicePath);
-    }
-
-    _updateGsettings(key, value) {
-        const pairedDevice = this._settings.get_strv(SettingsKey);
-        const existingPathIndex =
-                pairedDevice.findIndex(item => JSON.parse(item).path === this._devicePath);
-        if (existingPathIndex !== -1) {
-            const existingItem = JSON.parse(pairedDevice[existingPathIndex]);
-            existingItem[key] = value;
-            pairedDevice[existingPathIndex] = JSON.stringify(existingItem);
-            this._settings.set_strv(SettingsKey, pairedDevice);
-        }
     }
 });
