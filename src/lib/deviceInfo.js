@@ -107,6 +107,10 @@ export const DeviceInfo = GObject.registerClass({
             this.emit(signal, feature);
     }
 
+    hasFeature(feature) {
+        return this._features.has(feature);
+    }
+
     _isEqual(a, b) {
         if (a === b)
             return true;
