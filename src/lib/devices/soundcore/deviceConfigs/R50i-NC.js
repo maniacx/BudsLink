@@ -7,11 +7,16 @@ export default {
     batteryDual: true,
     batteryCase: false,
     batteryMaxLevel: 10,
-    ambientSoundControl: false,
+    ambientSoundControl: true,
+    noiseCancellingSubModes: true,
+    environmentDetection: false,
+    transparencyModes: false,
+    ncModeStyle: 'multi-scene',
 
     // Offsets into the body of the 01 01 state update packet
     stateBodyLength: 91,
     batteryOffset: 2,
+    soundModesOffset: 64,
 
     firmware: {
         version: {offset: 6, length: 5},

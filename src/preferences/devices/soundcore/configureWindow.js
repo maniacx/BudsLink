@@ -160,15 +160,22 @@ export const ConfigureWindow = GObject.registerClass({
             [AmbientMode.NORMAL, AmbientMode.NOISE_CANCELING, AmbientMode.TRANSPARENCY]);
 
         // Noise cancellation
+        const isMultiScene = this._modelData.ncModeStyle === 'multi-scene';
         this._addDropdown(ambientGroup, 'nc-mode', _('ANC Type'), '',
-            [_('Adaptive'), _('Manual'), _('Transportation')],
+            [_('Adaptive'), _('Manual'), isMultiScene ? _('Multi-Scene') : _('Transportation')],
             [NcMode.ADAPTIVE, NcMode.MANUAL, NcMode.TRANSPORTATION]);
         this._addSwitch(ambientGroup, 'environment-detection', _('Environment Detection'),
             '');
         this._addSlider(ambientGroup, 'nc-level', _('Noise Cancellation Level'), '', [1, 5, 1]);
-        this._addDropdown(ambientGroup, 'transport-mode', _('Transportation'), '',
-            [_('Plane'), _('Train'), _('Bus'), _('Car')],
-            [TransportMode.PLANE, TransportMode.TRAIN, TransportMode.BUS, TransportMode.CAR]);
+        if (isMultiScene) {
+            this._addDropdown(ambientGroup, 'transport-mode', _('Scene'), '',
+                [_('Transport'), _('Outdoor'), _('Indoor')],
+                [0, 1, 2]);
+        } else {
+            this._addDropdown(ambientGroup, 'transport-mode', _('Transportation'), '',
+                [_('Plane'), _('Train'), _('Bus'), _('Car')],
+                [TransportMode.PLANE, TransportMode.TRAIN, TransportMode.BUS, TransportMode.CAR]);
+        }
 
         // Transparency
         this._addDropdown(ambientGroup, 'transparency-mode', _('Transparency Type'), '',
