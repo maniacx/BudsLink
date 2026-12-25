@@ -233,6 +233,36 @@ const EQ_UNUSED_BANDS = [0, 0, 0, 0, 0, 0, 0, 0, 0, -120];
  * Bands are stored as byte = tenths of dB + 120. 0xFF in the first band means no channel.
  */
 export const EQ_BLOCK_LENGTH = 71;
+export const COMPACT_EQ_BLOCK_LENGTH = 12;
+
+export function decodeCompactEqualizer(block) {
+    const bytes = block.slice(2, 2 + EQ_BANDS);
+    const channel = bytes[0] === EQ_ABSENT ? null : bytes;
+    return {
+        presetId: block[0] | block[1] << 8,
+        eq: [channel, null],
+        unknown1: 0,
+        hearEnabled: false,
+        hearCurve: [null, null],
+        time: [0, 0, 0, 0],
+        hearType: 0,
+        customCurve: [null, null],
+        music: 0,
+    };
+}
+
+export function encodeCompactEqualizer(eq) {
+    const channel = eq.eq[0];
+    const preset = EqPresets.find(p => p.id === eq.presetId);
+    const rawTenths = channel
+        ? channelToTenths(channel)
+        : [...(preset?.bands ?? EQ_UNUSED_BANDS.slice(0, 8)), ...EQ_UNUSED_BANDS.slice(8)];
+    const rawBytes = bandsToBytes(rawTenths);
+    rawBytes[EQ_BANDS - 1] = 0;
+    const drcBytes = bandsToBytes(applyDrc(rawTenths));
+    drcBytes[EQ_BANDS - 1] = 0;
+    return [eq.presetId & 0xFF, eq.presetId >> 8, ...rawBytes, ...drcBytes];
+}
 
 export function decodeEqualizer(block) {
     const channel = start => {
@@ -400,7 +430,8 @@ export function equalizerForMode(eq, settings) {
         next.hearEnabled = false;
         next.presetId = EqPreset.CUSTOM;
         const tenths = settings.customBands.map(v => Math.round(v * 10));
-        next.eq = eq.eq.map(channel => withBands(channel, tenths));
+        next.eq = eq.eq.map(channel =>
+            withBands(channel, tenths) ?? [...toBytes(tenths), ...bandsToBytes(EQ_UNUSED_BANDS.slice(8))]);
     }
     return next;
 }

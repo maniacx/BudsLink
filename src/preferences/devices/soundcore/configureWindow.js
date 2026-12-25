@@ -117,10 +117,12 @@ export const ConfigureWindow = GObject.registerClass({
             if (this._eqDropdown) {
                 this._eqDropdown.selected_item = this._settingsItems['eq-mode'];
                 this._presetRow.selected_item = this._settingsItems['eq-preset'];
-                this._hearTypeRow.selected_item = this._settingsItems['hearid-type'];
-                this._genreRow.selected_item = this._settingsItems['hearid-genre'];
                 this._eq?.setValues(this._settingsItems['eq-custom']);
-                this._hearEq?.setValues(this._settingsItems['hearid-custom']);
+                if (this._hearTypeRow) {
+                    this._hearTypeRow.selected_item = this._settingsItems['hearid-type'];
+                    this._genreRow.selected_item = this._settingsItems['hearid-genre'];
+                    this._hearEq?.setValues(this._settingsItems['hearid-custom']);
+                }
                 this._updateEqualizerRows();
             }
 
@@ -375,11 +377,14 @@ export const ConfigureWindow = GObject.registerClass({
 
         this._addSwitch(group, 'surround-sound', _('Spatial Audio'), '');
 
+        const hasHearId = eqInfo.hasHearId !== false;
         this._eqDropdown = new DropDownRowWidget({
             title: _('Mode'),
             subtitle: _('Change the sound signature'),
-            options: [_('HearID Sound'), _('Default'), _('Custom Equalizer')],
-            values: ['hearid', 'default', 'custom'],
+            options: hasHearId
+                ? [_('HearID Sound'), _('Default'), _('Custom Equalizer')]
+                : [_('Default'), _('Custom Equalizer')],
+            values: hasHearId ? ['hearid', 'default', 'custom'] : ['default', 'custom'],
             initialValue: this._settingsItems['eq-mode'],
             hasButton: true,
             buttonIcon: 'bbm-eq-symbolic',
@@ -460,43 +465,45 @@ export const ConfigureWindow = GObject.registerClass({
         });
         group.add(this._presetRow);
 
-        // HearID: initial curve, custom curve or the curve of a favourite music genre
-        this._hearTypeRow = new DropDownRowWidget({
-            title: _('HearID'),
-            options: [_('Initial Curve'), _('Custom HearID'), _('Favorite Music Genre')],
-            values: ['initial', 'custom', 'genre'],
-            initialValue: this._settingsItems['hearid-type'],
-            hasButton: true,
-            buttonIcon: 'bbm-eq-symbolic',
-            buttonTooltip: _('Custom Equalizer'),
-            buttonVisibleFor: ['custom'],
-        });
-        this._hearEq = createEqualizer('hearid-custom');
-        this._hearEq.connect('eq-changed', (_w, arr) => {
-            this._hearTypeRow.selected_item = 'custom';
-            this._updateGsettings('hearid-custom', arr);
-        });
-        this._hearTypeRow.connect('button-clicked', () => this._hearEq.present(this));
-        this._hearTypeRow.connect('notify::selected-item', () => {
-            const value = this._hearTypeRow.selected_item;
-            if (value !== undefined && value !== this._settingsItems['hearid-type'])
-                this._updateGsettings('hearid-type', value);
-            this._updateEqualizerRows();
-        });
-        group.add(this._hearTypeRow);
+        if (hasHearId) {
+            // HearID: initial curve, custom curve or the curve of a favourite music genre
+            this._hearTypeRow = new DropDownRowWidget({
+                title: _('HearID'),
+                options: [_('Initial Curve'), _('Custom HearID'), _('Favorite Music Genre')],
+                values: ['initial', 'custom', 'genre'],
+                initialValue: this._settingsItems['hearid-type'],
+                hasButton: true,
+                buttonIcon: 'bbm-eq-symbolic',
+                buttonTooltip: _('Custom Equalizer'),
+                buttonVisibleFor: ['custom'],
+            });
+            this._hearEq = createEqualizer('hearid-custom');
+            this._hearEq.connect('eq-changed', (_w, arr) => {
+                this._hearTypeRow.selected_item = 'custom';
+                this._updateGsettings('hearid-custom', arr);
+            });
+            this._hearTypeRow.connect('button-clicked', () => this._hearEq.present(this));
+            this._hearTypeRow.connect('notify::selected-item', () => {
+                const value = this._hearTypeRow.selected_item;
+                if (value !== undefined && value !== this._settingsItems['hearid-type'])
+                    this._updateGsettings('hearid-type', value);
+                this._updateEqualizerRows();
+            });
+            group.add(this._hearTypeRow);
 
-        this._genreRow = new DropDownRowWidget({
-            title: _('Favorite Music Genre'),
-            options: presetLabels,
-            values: presetValues,
-            initialValue: this._settingsItems['hearid-genre'],
-        });
-        this._genreRow.connect('notify::selected-item', () => {
-            const value = this._genreRow.selected_item;
-            if (value !== undefined && value !== this._settingsItems['hearid-genre'])
-                this._updateGsettings('hearid-genre', value);
-        });
-        group.add(this._genreRow);
+            this._genreRow = new DropDownRowWidget({
+                title: _('Favorite Music Genre'),
+                options: presetLabels,
+                values: presetValues,
+                initialValue: this._settingsItems['hearid-genre'],
+            });
+            this._genreRow.connect('notify::selected-item', () => {
+                const value = this._genreRow.selected_item;
+                if (value !== undefined && value !== this._settingsItems['hearid-genre'])
+                    this._updateGsettings('hearid-genre', value);
+            });
+            group.add(this._genreRow);
+        }
 
         this._updateEqualizerRows();
     }
@@ -600,9 +607,11 @@ export const ConfigureWindow = GObject.registerClass({
         this._saveProfileRow.visible = mode === 'custom';
         this._refreshProfileRow();
         this._presetRow.visible = mode === 'default';
-        this._hearTypeRow.visible = mode === 'hearid';
-        this._genreRow.visible = mode === 'hearid' &&
-                this._settingsItems['hearid-type'] === 'genre';
+        if (this._hearTypeRow) {
+            this._hearTypeRow.visible = mode === 'hearid';
+            this._genreRow.visible = mode === 'hearid' &&
+                    this._settingsItems['hearid-type'] === 'genre';
+        }
     }
 
     _addTouchControls(page) {

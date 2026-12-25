@@ -7,8 +7,9 @@ import {SocketHandler} from '../socketByProfile.js';
 import {
     Cmd, CmdDual, Rsp, HEADER_LEN, DIRECTION_DEVICE_TO_HOST, buildPacket, checksum,
     encodeSoundModes, decodeDualDevices, macToBytes, ButtonId, ButtonSide, TouchActionId,
-    touchActionFromId, ActionDisabled, EQ_BLOCK_LENGTH, decodeEqualizer,
-    equalizerInfo, encodeEqualizer, equalizerForMode, decodeSoundModes
+    touchActionFromId, ActionDisabled, EQ_BLOCK_LENGTH, COMPACT_EQ_BLOCK_LENGTH,
+    decodeEqualizer, decodeCompactEqualizer, equalizerInfo, encodeEqualizer,
+    encodeCompactEqualizer, equalizerForMode, decodeSoundModes
 } from './soundcoreConfig.js';
 
 const SOUND_MODES_LENGTH = 7;
@@ -316,8 +317,9 @@ export const SoundcoreSocket = GObject.registerClass({
         if (!m.equalizer)
             return;
 
-        const eq = decodeEqualizer(body.slice(m.equalizer.offset,
-            m.equalizer.offset + EQ_BLOCK_LENGTH));
+        const len = m.equalizer.compact ? COMPACT_EQ_BLOCK_LENGTH : EQ_BLOCK_LENGTH;
+        const block = body.slice(m.equalizer.offset, m.equalizer.offset + len);
+        const eq = m.equalizer.compact ? decodeCompactEqualizer(block) : decodeEqualizer(block);
         this._equalizer = eq;
         this._callbacks.updateEqualizer(equalizerInfo(eq, m.equalizer.freqs.length));
     }
@@ -326,10 +328,13 @@ export const SoundcoreSocket = GObject.registerClass({
         if (!this._equalizer)
             return;
 
+        const eqCfg = this._modelData.equalizer;
         // Everything but the changed parts is sent back exactly as the earbuds reported it
         const next = equalizerForMode(this._equalizer, settings);
         this._equalizer = next;
-        this._send(buildPacket(Cmd.SET_EQUALIZER, encodeEqualizer(next)));
+        const command = eqCfg?.command ?? Cmd.SET_EQUALIZER;
+        const payload = eqCfg?.compact ? encodeCompactEqualizer(next) : encodeEqualizer(next);
+        this._send(buildPacket(command, payload));
     }
 
     _emitBattery(body) {
