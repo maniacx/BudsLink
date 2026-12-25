@@ -278,9 +278,11 @@ export const SoundcoreSocket = GObject.registerClass({
 
     _emitTouchControls(body) {
         const m = this._modelData;
+        const stride = m.buttons?.stride ?? 2;
+        const valueOffset = stride === 1 ? 0 : 1;
 
         m.buttons?.order.forEach((name, index) => {
-            const byte = body[m.buttons.offset + index * 2 + 1];
+            const byte = body[m.buttons.offset + index * stride + valueOffset];
             this._buttonBytes[`gesture-${name}`] = byte;
             const action = byte & 0xF;
             this._callbacks.updateGesture(`gesture-${name}`,
