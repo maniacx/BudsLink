@@ -7,8 +7,9 @@ import {SocketHandler} from '../socketByProfile.js';
 import {
     Cmd, CmdDual, Rsp, HEADER_LEN, DIRECTION_DEVICE_TO_HOST, buildPacket, checksum,
     encodeSoundModes, decodeDualDevices, macToBytes, ButtonId, ButtonSide, TouchActionId,
-    touchActionFromId, ActionDisabled, EQ_BLOCK_LENGTH, decodeEqualizer,
-    equalizerInfo, encodeEqualizer, equalizerForMode, decodeSoundModes
+    touchActionFromId, ActionDisabled, EQ_BLOCK_LENGTH, COMPACT_EQ_BLOCK_LENGTH,
+    decodeEqualizer, decodeCompactEqualizer, equalizerInfo, encodeEqualizer,
+    encodeCompactEqualizer, equalizerForMode, decodeSoundModes
 } from './soundcoreConfig.js';
 
 const SOUND_MODES_LENGTH = 7;
@@ -32,6 +33,10 @@ export const SoundcoreSocket = GObject.registerClass({
         this._txTimeoutId = null;
         this._buttonBytes = {};
         this._dualDevices = [];
+        this._batteryCharging = [0, 0];
+        this._hasInitialState = false;
+        this._lastDisconnected = [null, null];
+        this._pendingStateRefresh = false;
         this._refreshTimeoutId = null;
 
         this.startSocket();
@@ -125,6 +130,9 @@ export const SoundcoreSocket = GObject.registerClass({
             this._scheduleInitialDualRequest(100);
         } else if (command === Rsp.DUAL_DEVICES) {
             this._handleDualDevices(body);
+        } else if (command === Rsp.BATTERY_LEVEL && body.length >= 2 &&
+                this._modelData.batteryPushUpdates) {
+            this._handleBatteryLevel(body);
         } else if (command === Rsp.SOUND_MODES_CHANGED && body.length >= SOUND_MODES_LENGTH) {
             this._callbacks.updateSoundModes(decodeSoundModes(body));
         }
@@ -141,6 +149,8 @@ export const SoundcoreSocket = GObject.registerClass({
             GLib.source_remove(this._initialRequestTimeoutId);
             this._initialRequestTimeoutId = null;
         }
+        this._hasInitialState = true;
+        this._pendingStateRefresh = false;
 
         this._emitBattery(body);
 
@@ -166,8 +176,10 @@ export const SoundcoreSocket = GObject.registerClass({
             this.requestDualDevices();
         }
 
-        const modes = body.slice(m.soundModesOffset, m.soundModesOffset + SOUND_MODES_LENGTH);
-        this._callbacks.updateSoundModes(decodeSoundModes(modes));
+        if (m.soundModesOffset !== undefined) {
+            const modes = body.slice(m.soundModesOffset, m.soundModesOffset + SOUND_MODES_LENGTH);
+            this._callbacks.updateSoundModes(decodeSoundModes(modes));
+        }
     }
 
     _handleDualDevices(body) {
@@ -275,9 +287,11 @@ export const SoundcoreSocket = GObject.registerClass({
 
     _emitTouchControls(body) {
         const m = this._modelData;
+        const stride = m.buttons?.stride ?? 2;
+        const valueOffset = m.buttons?.valueOffset ?? stride - 1;
 
         m.buttons?.order.forEach((name, index) => {
-            const byte = body[m.buttons.offset + index * 2 + 1];
+            const byte = body[m.buttons.offset + index * stride + valueOffset];
             this._buttonBytes[`gesture-${name}`] = byte;
             const action = byte & 0xF;
             this._callbacks.updateGesture(`gesture-${name}`,
@@ -314,8 +328,15 @@ export const SoundcoreSocket = GObject.registerClass({
         if (!m.equalizer)
             return;
 
-        const eq = decodeEqualizer(body.slice(m.equalizer.offset,
-            m.equalizer.offset + EQ_BLOCK_LENGTH));
+        const len = m.equalizer.compact ? COMPACT_EQ_BLOCK_LENGTH : EQ_BLOCK_LENGTH;
+        const block = body.slice(m.equalizer.offset, m.equalizer.offset + len);
+        if (block.length !== len) {
+            this._log.info(`Unexpected equalizer block length ${block.length}`);
+            return;
+        }
+        const eq = m.equalizer.compact ? decodeCompactEqualizer(block) : decodeEqualizer(block);
+        if (!eq)
+            return;
         this._equalizer = eq;
         this._callbacks.updateEqualizer(equalizerInfo(eq, m.equalizer.freqs.length));
     }
@@ -324,25 +345,78 @@ export const SoundcoreSocket = GObject.registerClass({
         if (!this._equalizer)
             return;
 
+        const eqCfg = this._modelData.equalizer;
         // Everything but the changed parts is sent back exactly as the earbuds reported it
         const next = equalizerForMode(this._equalizer, settings);
         this._equalizer = next;
-        this._send(buildPacket(Cmd.SET_EQUALIZER, encodeEqualizer(next)));
+        const command = eqCfg?.command ?? Cmd.SET_EQUALIZER;
+        const payload = eqCfg?.compact ? encodeCompactEqualizer(next) : encodeEqualizer(next);
+        this._send(buildPacket(command, payload));
+    }
+
+    _decodeBatteryLevel(level, charging, max) {
+        if (level === 0xFF)
+            return {level: 0, status: 'disconnected'};
+
+        return {
+            level: Math.max(0, Math.min(Math.round(level * 100 / max), 100)),
+            status: charging === 1 ? 'charging' : 'discharging',
+        };
+    }
+
+    _handleBatteryLevel(body) {
+        const m = this._modelData;
+        const left = this._decodeBatteryLevel(body[0], this._batteryCharging[0],
+            m.batteryMaxLevel);
+        const right = this._decodeBatteryLevel(body[1], this._batteryCharging[1],
+            m.batteryMaxLevel);
+        const disconnected = [body[0] === 0xFF, body[1] === 0xFF];
+        const transition = this._lastDisconnected.some((prev, i) =>
+            prev !== null && prev !== disconnected[i]);
+        this._lastDisconnected = disconnected;
+
+        const caseBattery = m.batteryCase && body.length >= 3
+            ? this._decodeBatteryLevel(body[2], 0, m.caseBatteryMaxLevel) : null;
+
+        this._callbacks.updateBatteryProps({
+            battery1Level: left.level,
+            battery1Status: left.status,
+            battery2Level: right.level,
+            battery2Status: right.status,
+            ...caseBattery && {
+                battery3Level: caseBattery.level,
+                battery3Status: caseBattery.status,
+            },
+        });
+
+        if ((!this._hasInitialState || transition) && !this._pendingStateRefresh) {
+            this._pendingStateRefresh = true;
+            this.requestState();
+        }
     }
 
     _emitBattery(body) {
         const m = this._modelData;
         const offset = m.batteryOffset;
-        const status = charging => charging === 1 ? 'charging' : 'discharging';
-        const percent = (level, max) => Math.max(0, Math.min(Math.round(level * 100 / max), 100));
+        this._batteryCharging = [body[offset + 2], body[offset + 3]];
+        this._lastDisconnected = [body[offset] === 0xFF, body[offset + 1] === 0xFF];
+
+        const left = this._decodeBatteryLevel(body[offset], this._batteryCharging[0],
+            m.batteryMaxLevel);
+        const right = this._decodeBatteryLevel(body[offset + 1], this._batteryCharging[1],
+            m.batteryMaxLevel);
+        const caseBattery = m.batteryCase
+            ? this._decodeBatteryLevel(body[m.caseBatteryOffset], 0, m.caseBatteryMaxLevel) : null;
 
         this._callbacks.updateBatteryProps({
-            battery1Level: percent(body[offset], m.batteryMaxLevel),
-            battery1Status: status(body[offset + 2]),
-            battery2Level: percent(body[offset + 1], m.batteryMaxLevel),
-            battery2Status: status(body[offset + 3]),
-            battery3Level: percent(body[m.caseBatteryOffset], m.caseBatteryMaxLevel),
-            battery3Status: 'discharging',
+            battery1Level: left.level,
+            battery1Status: left.status,
+            battery2Level: right.level,
+            battery2Status: right.status,
+            ...caseBattery && {
+                battery3Level: caseBattery.level,
+                battery3Status: caseBattery.status,
+            },
         });
     }
 

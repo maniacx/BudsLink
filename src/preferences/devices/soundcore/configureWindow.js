@@ -11,7 +11,7 @@ import {DeviceManagementRow} from './../../widgets/deviceMgmtRowWidget.js';
 import {SliderRowWidget} from './../../widgets/sliderRowWidget.js';
 import {CheckBoxesRowWidget} from './../../widgets/checkBoxesRowWidget.js';
 import {
-    SoundcoreConfiguration, AmbientMode, NcMode, TransparencyMode, TransportMode,
+    SoundcoreConfiguration, AmbientMode, NcMode, TransparencyMode, TransportMode, SceneMode,
     TouchActionCustom, EqPresets
 } from '../../../lib/devices/soundcore/soundcoreConfig.js';
 
@@ -115,12 +115,15 @@ export const ConfigureWindow = GObject.registerClass({
                 row.value = this._settingsItems[key];
 
             if (this._eqDropdown) {
-                this._eqDropdown.selected_item = this._settingsItems['eq-mode'];
+                this._eqDropdown.selected_item = this._normalizeEqMode(
+                    this._settingsItems['eq-mode']);
                 this._presetRow.selected_item = this._settingsItems['eq-preset'];
-                this._hearTypeRow.selected_item = this._settingsItems['hearid-type'];
-                this._genreRow.selected_item = this._settingsItems['hearid-genre'];
                 this._eq?.setValues(this._settingsItems['eq-custom']);
-                this._hearEq?.setValues(this._settingsItems['hearid-custom']);
+                if (this._hearTypeRow) {
+                    this._hearTypeRow.selected_item = this._settingsItems['hearid-type'];
+                    this._genreRow.selected_item = this._settingsItems['hearid-genre'];
+                    this._hearEq?.setValues(this._settingsItems['hearid-custom']);
+                }
                 this._updateEqualizerRows();
             }
 
@@ -160,15 +163,22 @@ export const ConfigureWindow = GObject.registerClass({
             [AmbientMode.NORMAL, AmbientMode.NOISE_CANCELING, AmbientMode.TRANSPARENCY]);
 
         // Noise cancellation
+        const isMultiScene = this._modelData.ncModeStyle === 'multi-scene';
         this._addDropdown(ambientGroup, 'nc-mode', _('ANC Type'), '',
-            [_('Adaptive'), _('Manual'), _('Transportation')],
+            [_('Adaptive'), _('Manual'), isMultiScene ? _('Multi-Scene') : _('Transportation')],
             [NcMode.ADAPTIVE, NcMode.MANUAL, NcMode.TRANSPORTATION]);
         this._addSwitch(ambientGroup, 'environment-detection', _('Environment Detection'),
             '');
         this._addSlider(ambientGroup, 'nc-level', _('Noise Cancellation Level'), '', [1, 5, 1]);
-        this._addDropdown(ambientGroup, 'transport-mode', _('Transportation'), '',
-            [_('Plane'), _('Train'), _('Bus'), _('Car')],
-            [TransportMode.PLANE, TransportMode.TRAIN, TransportMode.BUS, TransportMode.CAR]);
+        if (isMultiScene) {
+            this._addDropdown(ambientGroup, 'transport-mode', _('Scene'), '',
+                [_('Transport'), _('Outdoor'), _('Indoor')],
+                [SceneMode.TRANSPORT, SceneMode.OUTDOOR, SceneMode.INDOOR]);
+        } else {
+            this._addDropdown(ambientGroup, 'transport-mode', _('Transportation'), '',
+                [_('Plane'), _('Train'), _('Bus'), _('Car')],
+                [TransportMode.PLANE, TransportMode.TRAIN, TransportMode.BUS, TransportMode.CAR]);
+        }
 
         // Transparency
         this._addDropdown(ambientGroup, 'transparency-mode', _('Transparency Type'), '',
@@ -368,12 +378,16 @@ export const ConfigureWindow = GObject.registerClass({
 
         this._addSwitch(group, 'surround-sound', _('Spatial Audio'), '');
 
+        const hasHearId = eqInfo.hasHearId !== false;
+        this._eqModes = hasHearId ? ['hearid', 'default', 'custom'] : ['default', 'custom'];
         this._eqDropdown = new DropDownRowWidget({
             title: _('Mode'),
             subtitle: _('Change the sound signature'),
-            options: [_('HearID Sound'), _('Default'), _('Custom Equalizer')],
-            values: ['hearid', 'default', 'custom'],
-            initialValue: this._settingsItems['eq-mode'],
+            options: hasHearId
+                ? [_('HearID Sound'), _('Default'), _('Custom Equalizer')]
+                : [_('Default'), _('Custom Equalizer')],
+            values: this._eqModes,
+            initialValue: this._normalizeEqMode(this._settingsItems['eq-mode']),
             hasButton: true,
             buttonIcon: 'bbm-eq-symbolic',
             buttonTooltip: _('Custom Equalizer'),
@@ -453,43 +467,45 @@ export const ConfigureWindow = GObject.registerClass({
         });
         group.add(this._presetRow);
 
-        // HearID: initial curve, custom curve or the curve of a favourite music genre
-        this._hearTypeRow = new DropDownRowWidget({
-            title: _('HearID'),
-            options: [_('Initial Curve'), _('Custom HearID'), _('Favorite Music Genre')],
-            values: ['initial', 'custom', 'genre'],
-            initialValue: this._settingsItems['hearid-type'],
-            hasButton: true,
-            buttonIcon: 'bbm-eq-symbolic',
-            buttonTooltip: _('Custom Equalizer'),
-            buttonVisibleFor: ['custom'],
-        });
-        this._hearEq = createEqualizer('hearid-custom');
-        this._hearEq.connect('eq-changed', (_w, arr) => {
-            this._hearTypeRow.selected_item = 'custom';
-            this._updateGsettings('hearid-custom', arr);
-        });
-        this._hearTypeRow.connect('button-clicked', () => this._hearEq.present(this));
-        this._hearTypeRow.connect('notify::selected-item', () => {
-            const value = this._hearTypeRow.selected_item;
-            if (value !== undefined && value !== this._settingsItems['hearid-type'])
-                this._updateGsettings('hearid-type', value);
-            this._updateEqualizerRows();
-        });
-        group.add(this._hearTypeRow);
+        if (hasHearId) {
+            // HearID: initial curve, custom curve or the curve of a favourite music genre
+            this._hearTypeRow = new DropDownRowWidget({
+                title: _('HearID'),
+                options: [_('Initial Curve'), _('Custom HearID'), _('Favorite Music Genre')],
+                values: ['initial', 'custom', 'genre'],
+                initialValue: this._settingsItems['hearid-type'],
+                hasButton: true,
+                buttonIcon: 'bbm-eq-symbolic',
+                buttonTooltip: _('Custom Equalizer'),
+                buttonVisibleFor: ['custom'],
+            });
+            this._hearEq = createEqualizer('hearid-custom');
+            this._hearEq.connect('eq-changed', (_w, arr) => {
+                this._hearTypeRow.selected_item = 'custom';
+                this._updateGsettings('hearid-custom', arr);
+            });
+            this._hearTypeRow.connect('button-clicked', () => this._hearEq.present(this));
+            this._hearTypeRow.connect('notify::selected-item', () => {
+                const value = this._hearTypeRow.selected_item;
+                if (value !== undefined && value !== this._settingsItems['hearid-type'])
+                    this._updateGsettings('hearid-type', value);
+                this._updateEqualizerRows();
+            });
+            group.add(this._hearTypeRow);
 
-        this._genreRow = new DropDownRowWidget({
-            title: _('Favorite Music Genre'),
-            options: presetLabels,
-            values: presetValues,
-            initialValue: this._settingsItems['hearid-genre'],
-        });
-        this._genreRow.connect('notify::selected-item', () => {
-            const value = this._genreRow.selected_item;
-            if (value !== undefined && value !== this._settingsItems['hearid-genre'])
-                this._updateGsettings('hearid-genre', value);
-        });
-        group.add(this._genreRow);
+            this._genreRow = new DropDownRowWidget({
+                title: _('Favorite Music Genre'),
+                options: presetLabels,
+                values: presetValues,
+                initialValue: this._settingsItems['hearid-genre'],
+            });
+            this._genreRow.connect('notify::selected-item', () => {
+                const value = this._genreRow.selected_item;
+                if (value !== undefined && value !== this._settingsItems['hearid-genre'])
+                    this._updateGsettings('hearid-genre', value);
+            });
+            group.add(this._genreRow);
+        }
 
         this._updateEqualizerRows();
     }
@@ -586,16 +602,23 @@ export const ConfigureWindow = GObject.registerClass({
         });
     }
 
+    _normalizeEqMode(mode) {
+        const modes = this._eqModes ?? ['default', 'custom'];
+        return modes.includes(mode) ? mode : modes[0];
+    }
+
     // Only the rows that belong to the selected sound effect are shown
     _updateEqualizerRows() {
-        const mode = this._settingsItems['eq-mode'];
+        const mode = this._normalizeEqMode(this._settingsItems['eq-mode']);
         this._profileRow.visible = mode === 'custom';
         this._saveProfileRow.visible = mode === 'custom';
         this._refreshProfileRow();
         this._presetRow.visible = mode === 'default';
-        this._hearTypeRow.visible = mode === 'hearid';
-        this._genreRow.visible = mode === 'hearid' &&
-                this._settingsItems['hearid-type'] === 'genre';
+        if (this._hearTypeRow) {
+            this._hearTypeRow.visible = mode === 'hearid';
+            this._genreRow.visible = mode === 'hearid' &&
+                    this._settingsItems['hearid-type'] === 'genre';
+        }
     }
 
     _addTouchControls(page) {
