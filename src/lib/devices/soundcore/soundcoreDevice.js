@@ -256,22 +256,26 @@ export const SoundcoreDevice = GObject.registerClass({
 
         this._config.battery1Icon = `${this._commonIcon}-left`;
         this._config.battery2Icon = `${this._commonIcon}-right`;
-        this._config.battery3Icon = this._caseIcon;
+        if (this._modelData.batteryCase)
+            this._config.battery3Icon = this._caseIcon;
         this._config.battery2ShowOnDisconnect = true;
 
         this.dataHandler?.setConfig(this._config);
     }
 
     _setupToggleConfig() {
+        const m = this._modelData;
         const labels = [_('Noise Cancellation'), _('Off'), _('Transparency')];
         const icons = ['bbm-anc-on-symbolic', 'bbm-anc-off-symbolic', 'bbm-transperancy-symbolic'];
 
-        this._config.toggle1Title = _('Noise Control');
-        labels.forEach((label, index) => {
-            this._config[`toggle1Button${index + 1}Name`] = label;
-            this._config[`toggle1Button${index + 1}Icon`] = icons[index];
-        });
-        this._props.toggle1Visible = true;
+        if (m.ambientSoundControl) {
+            this._config.toggle1Title = _('Noise Control');
+            labels.forEach((label, index) => {
+                this._config[`toggle1Button${index + 1}Name`] = label;
+                this._config[`toggle1Button${index + 1}Icon`] = icons[index];
+            });
+            this._props.toggle1Visible = true;
+        }
 
         if (this._modelData.equalizer) {
             this._config.toggle2Title = _('Audio Effects');

@@ -166,8 +166,10 @@ export const SoundcoreSocket = GObject.registerClass({
             this.requestDualDevices();
         }
 
-        const modes = body.slice(m.soundModesOffset, m.soundModesOffset + SOUND_MODES_LENGTH);
-        this._callbacks.updateSoundModes(decodeSoundModes(modes));
+        if (m.soundModesOffset !== undefined) {
+            const modes = body.slice(m.soundModesOffset, m.soundModesOffset + SOUND_MODES_LENGTH);
+            this._callbacks.updateSoundModes(decodeSoundModes(modes));
+        }
     }
 
     _handleDualDevices(body) {
@@ -341,8 +343,10 @@ export const SoundcoreSocket = GObject.registerClass({
             battery1Status: status(body[offset + 2]),
             battery2Level: percent(body[offset + 1], m.batteryMaxLevel),
             battery2Status: status(body[offset + 3]),
-            battery3Level: percent(body[m.caseBatteryOffset], m.caseBatteryMaxLevel),
-            battery3Status: 'discharging',
+            ...m.batteryCase && {
+                battery3Level: percent(body[m.caseBatteryOffset], m.caseBatteryMaxLevel),
+                battery3Status: 'discharging',
+            },
         });
     }
 
