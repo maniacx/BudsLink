@@ -467,7 +467,7 @@ msgstr "Stufe der Geräuschunterdrückung"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Plane"
-msgstr ""
+msgstr "Flugzeug"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Train"
@@ -532,7 +532,7 @@ msgstr ""
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 msgid "Real time"
-msgstr ""
+msgstr "Echtzeit"
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 #: src/preferences/devices/galaxyBuds/configureWindow.js:249
@@ -594,7 +594,7 @@ msgstr "Nie"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 msgid "After 10 minutes"
-msgstr ""
+msgstr "Nach 10 Minuten"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 #: src/preferences/devices/boseBuds/configureWindow.js:569
