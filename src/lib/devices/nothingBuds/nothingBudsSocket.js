@@ -224,7 +224,7 @@ export const NothingBudsSocket = GObject.registerClass({
                     this._parseEqPreset(payload);
                 break;
             case PayloadType.CUSTOM_EQ_NTFY:
-                if (this._modelData?.eqCustom)
+                if (this._modelData?.eqPreset?.custom !== undefined)
                     this._parseCustomEq(payload);
                 break;
             case PayloadType.ENHANCED_BASS_RET:
