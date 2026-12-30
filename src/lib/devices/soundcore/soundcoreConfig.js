@@ -2,10 +2,12 @@
 
 import Liberty4NC from './deviceConfigs/Liberty-4-NC.js';
 import Liberty5Pro from './deviceConfigs/Liberty-5-Pro.js';
+import R50iNC from './deviceConfigs/R50i-NC.js';
 
 export const SoundcoreConfiguration = [
     Liberty4NC,
     Liberty5Pro,
+    R50iNC,
 ];
 
 export const SoundcoreVendorUuidPrefix = '0cf12d31-fac3-4553-bd80-d6832e7b';
@@ -43,6 +45,7 @@ export const Rsp = {
     DUAL_DEVICES: 0x0B01,
     LDAC: 0x017F,
     STATE: 0x0101,
+    BATTERY_LEVEL: 0x0103,
     SOUND_MODES_CHANGED: 0x0601,
 };
 
@@ -68,6 +71,12 @@ export const TransportMode = {
     TRAIN: 1,
     BUS: 2,
     CAR: 3,
+};
+
+export const SceneMode = {
+    TRANSPORT: 0,
+    OUTDOOR: 1,
+    INDOOR: 2,
 };
 
 export function checksum(bytes) {
@@ -231,6 +240,39 @@ const EQ_UNUSED_BANDS = [0, 0, 0, 0, 0, 0, 0, 0, 0, -120];
  * Bands are stored as byte = tenths of dB + 120. 0xFF in the first band means no channel.
  */
 export const EQ_BLOCK_LENGTH = 71;
+export const COMPACT_EQ_BLOCK_LENGTH = 12;
+
+export function decodeCompactEqualizer(block) {
+    if (!block || block.length < COMPACT_EQ_BLOCK_LENGTH)
+        return null;
+
+    const bytes = block.slice(2, 2 + EQ_BANDS);
+    const channel = bytes[0] === EQ_ABSENT ? null : bytes;
+    return {
+        presetId: block[0] | block[1] << 8,
+        eq: [channel, null],
+        unknown1: 0,
+        hearEnabled: false,
+        hearCurve: [null, null],
+        time: [0, 0, 0, 0],
+        hearType: 0,
+        customCurve: [null, null],
+        music: 0,
+    };
+}
+
+export function encodeCompactEqualizer(eq) {
+    const channel = eq.eq[0];
+    const preset = EqPresets.find(p => p.id === eq.presetId);
+    const rawTenths = channel && channel.length >= EQ_BANDS
+        ? channelToTenths(channel.slice(0, EQ_BANDS))
+        : [...(preset?.bands ?? EQ_UNUSED_BANDS.slice(0, 8)), ...EQ_UNUSED_BANDS.slice(8)];
+    const rawBytes = bandsToBytes(rawTenths);
+    rawBytes[EQ_BANDS - 1] = 0;
+    const drcBytes = bandsToBytes(applyDrc(rawTenths));
+    drcBytes[EQ_BANDS - 1] = 0;
+    return [eq.presetId & 0xFF, eq.presetId >> 8 & 0xFF, ...rawBytes, ...drcBytes];
+}
 
 export function decodeEqualizer(block) {
     const channel = start => {
@@ -398,7 +440,9 @@ export function equalizerForMode(eq, settings) {
         next.hearEnabled = false;
         next.presetId = EqPreset.CUSTOM;
         const tenths = settings.customBands.map(v => Math.round(v * 10));
-        next.eq = eq.eq.map(channel => withBands(channel, tenths));
+        next.eq = eq.eq.map((channel, i) =>
+            withBands(channel, tenths) ??
+            (i === 0 ? [...toBytes(tenths), ...bandsToBytes(EQ_UNUSED_BANDS.slice(8))] : null));
     }
     return next;
 }
