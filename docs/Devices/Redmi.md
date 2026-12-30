@@ -46,6 +46,7 @@ If your device configuration is missing, you can request its addition by opening
 
 * **Redmi Buds 6 Play**  ✅ — Credits: drinkingoutofcups
 * **Redmi Buds 8 Lite**  ✅ — Credits: myemirhan
+* **Redmi Buds 5**  ✅ — Credits: Hojokaiser
 * **Redmi Buds 5 Pro**  ✅ — Credits: LittleHaku
 * **Redmi Buds 6 Pro**  ✅ — Credits: digoxi
 * **Redmi Buds 8 Pro**  ✅ — Credits: sjauijn
@@ -90,6 +91,17 @@ table th:nth-of-type(3) {
 | Dual Connection (Multipoint)  | ✅        | ✅     |
 | Find My buds (Ring)           | ✅        | ✅     |
 | Gestures                      | ✅        | ✅     |
+
+### Redmi Buds 5
+
+* Noise Cancellation and Transparency work only while both earbuds are worn. Otherwise the earbuds switch back to Off.
+
+| Feature                       | Supported | Tested |
+|:-----------------------------:|:---------:|:------:|
+| Battery Level                 | L, R, Case| ✅     |
+| Noise Control                 | ✅        | ✅     |
+| Noise Cancellation (strength) | ✅        | ✅     |
+| Transparency (modes)          | ✅        | ✅     |
 
 ### Redmi Buds 5 Pro
 
