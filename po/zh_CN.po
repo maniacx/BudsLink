@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: BudsLink\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-20 13:13-0600\n"
-"PO-Revision-Date: 2026-12-08 13:51+0000\n"
+"PO-Revision-Date: 2026-12-27 03:51+0000\n"
 "Last-Translator: Yudong An <ayd@immiq.top>\n"
 "Language-Team: none\n"
 "Language: zh_CN\n"
@@ -405,7 +405,7 @@ msgstr "手势设置"
 
 #: src/preferences/devices/soundcore/configureWindow.js:96
 msgid "Device"
-msgstr ""
+msgstr "设备"
 
 #: src/preferences/devices/soundcore/configureWindow.js:158
 #: src/preferences/devices/galaxyBuds/configureWindow.js:466

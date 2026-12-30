@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: BudsLink\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-20 13:13-0600\n"
-"PO-Revision-Date: 2026-11-01 03:51+0000\n"
+"PO-Revision-Date: 2026-12-29 08:51+0000\n"
 "Last-Translator: Pavel Borecki <pavel.borecki@gmail.com>\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -423,7 +423,7 @@ msgstr "Gestensteuerung"
 
 #: src/preferences/devices/soundcore/configureWindow.js:96
 msgid "Device"
-msgstr ""
+msgstr "Gerät"
 
 #: src/preferences/devices/soundcore/configureWindow.js:158
 #: src/preferences/devices/galaxyBuds/configureWindow.js:466
@@ -435,7 +435,7 @@ msgstr "Umgebungston"
 #: src/preferences/devices/soundcore/configureWindow.js:375
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:85
 msgid "Mode"
-msgstr ""
+msgstr "Modus"
 
 #: src/preferences/devices/soundcore/configureWindow.js:166
 #: src/preferences/devices/nothingBuds/configureWindow.js:791
@@ -450,11 +450,11 @@ msgstr "Manuell"
 #: src/preferences/devices/soundcore/configureWindow.js:167
 #: src/preferences/devices/soundcore/configureWindow.js:172
 msgid "Transportation"
-msgstr ""
+msgstr "Transport"
 
 #: src/preferences/devices/soundcore/configureWindow.js:169
 msgid "Environment Detection"
-msgstr ""
+msgstr "Umgebungserkundung"
 
 #: src/preferences/devices/soundcore/configureWindow.js:171
 #: src/preferences/devices/boseBuds/modesGroupWidget.js:121
@@ -467,31 +467,36 @@ msgstr "Stufe der Geräuschunterdrückung"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Plane"
-msgstr ""
+msgstr "Flugzeug"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
 msgid "Train"
-msgstr ""
+msgstr "trainieren"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
+#, fuzzy
 msgid "Bus"
-msgstr ""
+msgstr "die Sammelmaschiene / die Stromdchiene"
 
 #: src/preferences/devices/soundcore/configureWindow.js:173
+#, fuzzy
 msgid "Car"
-msgstr ""
+msgstr "Auto / Fahrzeug / Personenfahrzeug / Wagen"
 
 #: src/preferences/devices/soundcore/configureWindow.js:177
+#, fuzzy
 msgid "Transparency Type"
-msgstr ""
+msgstr "Tranzparenztyp / function: Transparentes Schreiben"
 
 #: src/preferences/devices/soundcore/configureWindow.js:178
+#, fuzzy
 msgid "Fully Transparent"
-msgstr ""
+msgstr "vollkommen transparent"
 
 #: src/preferences/devices/soundcore/configureWindow.js:178
+#, fuzzy
 msgid "Vocal Mode"
-msgstr ""
+msgstr "Sprachmodus / specific: Stimmmodus"
 
 #: src/preferences/devices/soundcore/configureWindow.js:181
 #: src/lib/devices/opoBuds/opoBudsDevice.js:631
@@ -506,12 +511,16 @@ msgid "Audio Effects"
 msgstr "Klangeffekte"
 
 #: src/preferences/devices/soundcore/configureWindow.js:190
+#, fuzzy
 msgid "Sound Leak Compensation"
-msgstr ""
+msgstr "Ton-Verlusts Kompensation"
 
 #: src/preferences/devices/soundcore/configureWindow.js:194
+#, fuzzy
 msgid "Limit High Volume"
 msgstr ""
+"fact: (die) Grenze der maximalen Lautstärke / doing: (die)maximale "
+"Lautstärke begrenzen"
 
 #: src/preferences/devices/soundcore/configureWindow.js:196
 msgid "Volume Limit"
@@ -523,7 +532,7 @@ msgstr ""
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 msgid "Real time"
-msgstr ""
+msgstr "Echtzeit"
 
 #: src/preferences/devices/soundcore/configureWindow.js:200
 #: src/preferences/devices/galaxyBuds/configureWindow.js:249
@@ -585,7 +594,7 @@ msgstr "Nie"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 msgid "After 10 minutes"
-msgstr ""
+msgstr "Nach 10 Minuten"
 
 #: src/preferences/devices/soundcore/configureWindow.js:260
 #: src/preferences/devices/boseBuds/configureWindow.js:569
