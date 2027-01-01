@@ -510,7 +510,7 @@ export const AirpodsDevice = GObject.registerClass({
         let index;
         if (duration === PressDurationMode.DEFAULT)
             index = 0;
-        else if (duration === PressDurationMode.SLOWER)
+        else if (duration === PressDurationMode.SHORTER)
             index = 1;
         else
             index = 2;
