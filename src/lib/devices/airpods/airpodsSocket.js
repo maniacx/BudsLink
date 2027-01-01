@@ -43,8 +43,8 @@ export const AirpodsSocket = GObject.registerClass({
         this._specificFeatureAckRecieved = false;
         this._callbacks = callbacks;
 
-        this._ancMode = ANCMode.ANC_OFF;
-        this._awarenessMode = AwarenessMode.OFF;
+        this._ancMode = null;
+        this._awarenessMode = null;
         this._bud1State = EarDetection.IN_CASE;
         this._bud2State = EarDetection.IN_CASE;
 
