@@ -142,7 +142,7 @@ export const AirpodsSocket = GObject.registerClass({
         if (this._volumeSwipeSupported && data.length === 11 &&
                 isPrefix(data, PacketConstants.VOL_SWIPE_MODE_HEADER)) {
             this._log.info('Received Volume slider status update');
-            this._parsePressSpeed(data);
+            this._parseVolSwipeMode(data);
         }
 
         if (this._volumeSwipeSupported && data.length === 11 &&
@@ -278,7 +278,7 @@ export const AirpodsSocket = GObject.registerClass({
     }
 
     _parseNotificationToneMode(data) {
-        const value = data[9];
+        const value = data[7];
         if (value < 15 || value > 100)
             return;
 
@@ -287,7 +287,7 @@ export const AirpodsSocket = GObject.registerClass({
     }
 
     _parseVolSwipeMode(data) {
-        const mode = data[9];
+        const mode = data[7];
         if (isValidByte(mode, VolSwipeMode)) {
             const state = mode === VolSwipeMode.ON;
             this._callbacks?.updateVolSwipeMode(state);
@@ -295,19 +295,19 @@ export const AirpodsSocket = GObject.registerClass({
     }
 
     _parseVolSwipeLength(data) {
-        const duration = data[9];
+        const duration = data[7];
         if (isValidByte(duration, VolSwipeLength))
             this._callbacks?.updateVolSwipeLength(duration);
     }
 
     _parsePressSpeed(data) {
-        const speed = data[9];
+        const speed = data[7];
         if (isValidByte(speed, PressSpeedMode))
             this._callbacks?.updatePressSpeed(speed);
     }
 
     _parsePressDuration(data) {
-        const duration = data[9];
+        const duration = data[7];
         if (isValidByte(duration, PressDurationMode))
             this._callbacks?.updatePressDuration(duration);
     }
