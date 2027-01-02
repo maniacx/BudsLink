@@ -117,6 +117,7 @@ export const ToggleButtonsSet = GObject.registerClass({
         const props = this._dataHandler.getProps();
         const index = this._isSecondSet ? props.toggle2State : props.toggle1State;
         const desired = index === 0 ? NO_ACTIVE_TOGGLE_WORKAROUND_INDEX : index - 1;
+        this._lastSentIndex = index;
 
         if (this._group.active !== desired) {
             this._updatingFromProps = true;
